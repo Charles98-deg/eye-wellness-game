@@ -12,13 +12,13 @@ const STORAGE_KEY = "resting-world-v1";
 const SETTINGS_KEY = "resting-world-settings-v1";
 const defaultSettings: LocalSettings = { length: 1, reminder: true, reminderMinutes: 50 };
 const landmarks = [
-  { id: "fern", name: "Fernlight Grove", detail: "A quiet canopy for new beginnings", cost: 0, icon: "🌿" },
-  { id: "pond", name: "Stillwater Pool", detail: "A mirror for the morning sky", cost: 3, icon: "💧" },
-  { id: "lantern", name: "The Lantern Tree", detail: "A little warmth in the wild", cost: 7, icon: "🏮" },
-  { id: "meadow", name: "Cloudflower Meadow", detail: "A field that moves with the breeze", cost: 12, icon: "🌼" },
-  { id: "brook", name: "Mosslight Brook", detail: "A clear little stream winding through the roots", cost: 18, icon: "🌊" },
-  { id: "fireflies", name: "Firefly Hollow", detail: "A pocket of evening light, gathered one moment at a time", cost: 25, icon: "✨" },
-  { id: "moonwell", name: "The Moonwell", detail: "A quiet place to return to when the day grows loud", cost: 35, icon: "🌙" },
+  { id: "fern", name: "Fernlight Grove", detail: "A quiet canopy for new beginnings", cost: 0 },
+  { id: "pond", name: "Stillwater Pool", detail: "A mirror for the morning sky", cost: 3 },
+  { id: "lantern", name: "The Lantern Tree", detail: "A little warmth in the wild", cost: 7 },
+  { id: "meadow", name: "Cloudflower Meadow", detail: "A field that moves with the breeze", cost: 12 },
+  { id: "brook", name: "Mosslight Brook", detail: "A clear little stream winding through the roots", cost: 18 },
+  { id: "fireflies", name: "Firefly Hollow", detail: "A pocket of evening light, gathered one moment at a time", cost: 25 },
+  { id: "moonwell", name: "The Moonwell", detail: "A quiet place to return to when the day grows loud", cost: 35 },
 ];
 const seasons = ["First light", "Soft morning", "Golden hour", "Blue hour"] as const;
 
