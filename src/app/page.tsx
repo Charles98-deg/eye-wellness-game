@@ -20,6 +20,7 @@ const landmarks = [
   { id: "fireflies", name: "Firefly Hollow", detail: "A pocket of evening light, gathered one moment at a time", cost: 25, icon: "✨" },
   { id: "moonwell", name: "The Moonwell", detail: "A quiet place to return to when the day grows loud", cost: 35, icon: "🌙" },
 ];
+const seasons = ["First light", "Soft morning", "Golden hour", "Blue hour"] as const;
 const freshWorld = (): WorldState => ({ dew: 0, sessions: 0, days: 0, lastDay: "", discovered: ["fern"], playerId: Math.random().toString(36).slice(2, 12) });
 
 function readWorld(): WorldState {
@@ -275,7 +276,7 @@ export default function Home() {
         <div className="world-panel">
           <div className="section-heading"><div><div className="eyebrow">THE ISLANDS</div><h2>Your world, so far</h2></div><span className="world-status" role="status"><span className="status-dot"/>{cloudConnected ? "Cloud connected" : cloudReady ? "Saved on this device" : "Syncing…"}</span></div>
           <div className="world-explorer">
-            <div className="world-scene" data-stage={world.discovered.length} aria-label="Your growing island world">
+            <div className="world-scene" data-stage={world.discovered.length} data-season={Math.min(3, Math.floor(world.dew / 20))} aria-label="Your growing island world">
               <div className="scene-sun"/><div className="scene-cloud cloud-a"/><div className="scene-cloud cloud-b"/>
               <div className="scene-hill hill-back"/><div className="scene-hill hill-mid"/>
               <div className="scene-island">
@@ -293,7 +294,7 @@ export default function Home() {
               </div>
               <div className="scene-water water-back"/><div className="scene-water water-front"/>
               <div className="scene-spark spark-one">✧</div><div className="scene-spark spark-two">✦</div>
-              <div className="scene-label"><span>YOUR LITTLE WORLD</span><span>{world.discovered.length} / {landmarks.length} places discovered</span></div>
+              <div className="scene-label"><span>{seasons[Math.min(3, Math.floor(world.dew / 20))]} · YOUR LITTLE WORLD</span><span>{world.discovered.length} / {landmarks.length} places discovered</span></div>
             </div>
             <div className="world-explorer-bottom">
               <div className="discovery-list" aria-label="Island discoveries">
