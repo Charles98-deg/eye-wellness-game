@@ -178,3 +178,19 @@ test("a discovered landmark opens its own explorable place scene", async ({ page
   await visit.getByRole("button", { name: /return to my island/i }).click();
   await expect(visit).toBeHidden();
 });
+
+
+test("the island keeps growing with permanent keepsakes after all landmarks are found", async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem("resting-world-v1", JSON.stringify({
+    dew: 44, sessions: 12, days: 3, lastDay: "2026-12-25",
+    discovered: ["fern", "pond", "lantern", "meadow", "brook", "fireflies", "moonwell"],
+    playerId: "keepsake-player-123",
+  })));
+  await page.reload();
+  await expect(page.locator(".scene-star-bridge")).toHaveCount(0);
+  await page.getByRole("button", { name: /take a quiet break/i }).click();
+  await page.clock.fastForward(60_000);
+  await expect(page.locator(".discovery-reveal")).toContainText("The Wind Chimes");
+  await page.getByRole("button", { name: /grow my world/i }).click();
+  await expect(page.locator(".scene-chimes")).toBeVisible();
+});
