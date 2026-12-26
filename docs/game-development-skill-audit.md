@@ -10,6 +10,10 @@ The project owner supplied a 52-repository research set. The relevant game-devel
 - [dimforge/rapier.js](https://github.com/dimforge/rapier.js) — browser physics; its README states that this repository has been merged into [dimforge/rapier](https://github.com/dimforge/rapier), under `typescript/`.
 - [ahujasid/mcp-for-blender](https://github.com/ahujasid/mcp-for-blender) — Blender workflow integration.
 - [colyseus/colyseus](https://github.com/colyseus/colyseus) — authoritative multiplayer state and matchmaking.
+- [jrouwe/JoltPhysics](https://github.com/jrouwe/JoltPhysics) — rigid-body physics and collision detection.
+- [TokisanGames/Terrain3D](https://github.com/TokisanGames/Terrain3D) — editable Godot terrain and foliage.
+- [effekseer/Effekseer](https://github.com/effekseer/Effekseer) — authored particle effects and runtimes.
+- [recastnavigation/recastnavigation](https://github.com/recastnavigation/recastnavigation) — navigation meshes and pathfinding.
 - [microsoft/playwright](https://github.com/microsoft/playwright) — real browser interaction and end-to-end verification.
 - [gamedev-skills/awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) — router and discipline skills for game design, feel, visuals, UI, asset production, persistence and playtesting.
 - [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) — accessibility, touch target, responsive layout and motion review.
@@ -42,6 +46,10 @@ The current target is a mobile-first browser game built with Next.js 15, React 1
 - **Three.js:** the upstream scene-setup and materials/lighting guidance was reviewed. No Three.js renderer is added in this release: the current experience is a small illustrated island, not a 3D navigation game. A WebGL/WebGPU renderer would add GPU, bundle, fallback and mobile thermal costs without solving the current player problem. If the product later requires free camera movement, depth-based navigation or 3D object manipulation, revisit Three.js with a representative mobile performance test.
 - **Rapier:** not added. There are no dynamic bodies, collision puzzles or physical interactions that need a physics engine. The supplied `rapier.js` repository also points to the consolidated Rapier repository.
 - **Colyseus:** not added. The game is intentionally single-player and has no shared real-time world or matchmaking requirement.
+- **Jolt Physics:** not added. There are no rigid-body interactions, collision puzzles or simulated objects.
+- **Terrain3D:** not added. It targets Godot, while this project is a Next.js browser game; the current island is deliberately small and illustrated rather than a sculptable open-world terrain.
+- **Effekseer:** not added. The current feedback is subtle CSS motion; a native particle runtime would be disproportionate for a few gentle visual cues.
+- **Recast Navigation:** not added. There are no autonomous agents, walkable 3D spaces or navigation meshes.
 - **Blender MCP:** retained as a possible future asset-authoring workflow, not a runtime dependency. Current scene art is authored in the app and does not need a Blender bridge.
 - **Playwright:** retained and extended because browser interaction, timer correctness, progression and mobile layout are core release risks.
 
@@ -50,6 +58,7 @@ The current target is a mobile-first browser game built with Next.js 15, React 1
 - Added accessible, keyboard-focusable, 44 px touch-target island hotspots for discovered landmarks. Selecting a map hotspot and selecting its discovery tile both update the same place story.
 - Added a return reveal that previews newly earned landmarks before the player commits dew to the world.
 - Added a short island-growth celebration and restrained motion for clouds, flowers and water; reduced-motion preferences disable the added effects.
+- Replaced platform-dependent landmark emoji with one consistent vector icon family for discoveries and reward previews.
 - Added distinct seasonal palettes to make the existing four-stage progression visually clearer.
 - Changed local/cloud reconciliation to retain the highest known cumulative counters and the union of valid discoveries rather than blindly replacing local progress with a remote snapshot.
 - Expanded Convex's allowlist to all seven landmarks and made cloud saves monotonic so a stale snapshot cannot remove discoveries or reduce cumulative counters.
