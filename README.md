@@ -44,7 +44,7 @@ Create a Sentry project for Next.js and set `NEXT_PUBLIC_SENTRY_DSN` in the depl
 
 For readable production source maps, configure `SENTRY_ORG`, `SENTRY_PROJECT`, and `SENTRY_AUTH_TOKEN` in CI/deployment secrets. Keep the auth token secret; the public DSN is safe to expose in the browser.
 
-Sentry remains inactive until a DSN is configured, so local development and the game continue to work without a Sentry account.
+The production DSN has been configured in Vercel and the updated production deployment is live. Confirm actual event delivery in the matching Sentry project's Issues view before relying on alerts. Environments without a DSN continue without Sentry monitoring.
 
 ## Verification
 
@@ -54,4 +54,4 @@ npm run build
 npm run test:e2e
 ```
 
-The GitHub Actions workflow runs type checks, a production build, and Chromium end-to-end tests on pushes and pull requests.
+The GitHub Actions workflow runs npm dependency auditing, ESLint, TypeScript checks, a production build, and Chromium end-to-end tests on pushes and pull requests.
