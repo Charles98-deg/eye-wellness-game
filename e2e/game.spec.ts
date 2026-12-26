@@ -160,3 +160,21 @@ test("paused time is not counted against a break", async ({ page }) => {
   await page.clock.fastForward(50_000);
   await expect(page.getByText("WELCOME BACK")).toBeVisible();
 });
+
+
+test("a discovered landmark opens its own explorable place scene", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-12-26T12:00:00Z") });
+  for (let i = 0; i < 3; i += 1) {
+    await page.getByRole("button", { name: /take a quiet break/i }).click();
+    await page.clock.fastForward(60_000);
+    await page.getByRole("button", { name: /grow my world/i }).click();
+  }
+  await page.getByRole("button", { name: "Explore Stillwater Pool" }).click();
+  const visit = page.getByRole("dialog", { name: "Stillwater Pool" });
+  await expect(visit).toBeVisible();
+  await expect(visit.locator(".visit-landscape")).toHaveClass(/visit-landscape-pond/);
+  await expect(visit.getByText("A mirror for the morning sky")).toBeVisible();
+  await expect(visit.getByText(/comfortably distant/i)).toBeVisible();
+  await visit.getByRole("button", { name: /return to my island/i }).click();
+  await expect(visit).toBeHidden();
+});
