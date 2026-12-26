@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** none
 - **Started:** 2026-12-26T12:27:04Z
-- **Last updated:** 2026-12-26T12:38:00Z
+- **Last updated:** 2026-12-26T12:40:00Z
 
 ## Partner evidence
 
@@ -35,3 +35,6 @@ Added project setup documentation and a GitHub Actions workflow for automated Ty
 
 ### 2026-12-26 - working tree
 Added Chromium end-to-end coverage for the core player journey: taking a break, earning dew, persisting progress after reload, pausing/resuming, and unlocking the first landmark. CI now runs browser tests after the production build (`e2e/game.spec.ts`, `playwright.config.ts`, `.github/workflows/ci.yml`).
+
+### 2026-12-26 - working tree
+Fixed the strict Playwright locator found during the first browser run and moved the theme color to Next.js viewport metadata to remove a build warning (`e2e/game.spec.ts`, `src/app/layout.tsx`).
