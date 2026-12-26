@@ -16,6 +16,7 @@ A gentle world-building game that rewards screen-break habits. The world grows w
 - Dew rewards and gentle progression.
 - Local-first anonymous progress storage.
 - Optional Convex cloud persistence when `NEXT_PUBLIC_CONVEX_URL` is configured.
+- Optional Sentry error monitoring and performance tracing when `NEXT_PUBLIC_SENTRY_DSN` is configured.
 - Responsive layout and reduced-motion support.
 
 ## Run locally
@@ -37,11 +38,20 @@ npx convex dev
 
 Set the resulting public deployment URL as `NEXT_PUBLIC_CONVEX_URL` in your local environment. Without it, the game continues in local-only mode. Never commit real environment values.
 
+## Sentry
+
+Create a Sentry project for Next.js and set `NEXT_PUBLIC_SENTRY_DSN` in the deployment environment. The SDK is wired for client and server error capture, request-error instrumentation, and low-rate performance tracing. Personal-identifying data collection is disabled, and session replay is intentionally not enabled for this wellness experience.
+
+For readable production source maps, configure `SENTRY_ORG`, `SENTRY_PROJECT`, and `SENTRY_AUTH_TOKEN` in CI/deployment secrets. Keep the auth token secret; the public DSN is safe to expose in the browser.
+
+Sentry remains inactive until a DSN is configured, so local development and the game continue to work without a Sentry account.
+
 ## Verification
 
 ```bash
 npm run typecheck
 npm run build
+npm run test:e2e
 ```
 
-The GitHub Actions workflow runs both checks on pushes and pull requests.
+The GitHub Actions workflow runs type checks, a production build, and Chromium end-to-end tests on pushes and pull requests.
