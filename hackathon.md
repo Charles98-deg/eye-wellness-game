@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** none
 - **Started:** 2026-12-26T12:27:04Z
-- **Last updated:** 2026-12-26T16:59:02Z
+- **Last updated:** 2026-12-26T17:04:39Z
 
 ## Partner evidence
 
@@ -48,3 +48,6 @@ Added Sentry's Next.js SDK for client/server error monitoring, request-error cap
 
 ### 2026-12-26 - release hardening (6a5a346)
 Hardened break timing with an elapsed-time deadline and focus/visibility reconciliation; persisted break and reminder preferences; validated and recovered malformed local progress; made Convex status explicit with local-first fallback; improved accessible dialog and progress semantics; validated anonymous Convex state; and expanded Chromium coverage to eight end-to-end tests. Added lint to CI and corrected Next.js ESLint flat/legacy preset compatibility. GitHub Actions passed lint, TypeScript checks, production build, Chromium installation, and all eight end-to-end tests (run 51978814907). Release hardening is in pull request #1 and has not yet been merged to the live deployment.
+
+### 2026-12-26 - dependency hardening (dab791f)
+Updated the vulnerable transitive PostCSS dependency to the patched 8.5.23+ line using a scoped npm override without migrating the app from Next.js 15.5.9. Verified the dependency graph with npm audit: zero vulnerabilities. CI now enforces `npm audit --audit-level=high` as a release gate, in addition to lint, type-check, production build, and eight Chromium end-to-end tests (successful verification run 51979482078).
