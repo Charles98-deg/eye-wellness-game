@@ -153,3 +153,39 @@
 @media(max-width:640px){.scene-hotspot{width:44px;height:44px}.icon-button{width:44px;height:44px}}
 
 .discovery-emoji{display:grid;place-items:center;width:28px;height:28px;color:#62856a}.story-symbol{color:#62856a}.reveal-icons{display:flex;align-items:center;gap:6px;color:#62856a}
+
+
+/* Place visits turn each discovered landmark into a distinct, explorable destination. */
+.landmark-story{flex-wrap:wrap}
+.visit-button{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;padding:0 13px;border:1px solid #dbe5d6;border-radius:7px;background:#f4f7ef;color:#45684d;font:600 10px "DM Sans",sans-serif;cursor:pointer;white-space:nowrap;transition:background .2s,transform .2s}
+.visit-button:hover{background:#e8f0e4;transform:translateY(-1px)}
+.visit-button:focus-visible,.visit-close:focus-visible{outline:3px solid #789879;outline-offset:3px}
+.visit-backdrop{position:fixed;inset:0;z-index:35;background:#14271fd9;backdrop-filter:blur(8px);display:grid;place-items:center;padding:22px;overflow-y:auto}
+.visit-modal{position:relative;width:min(100%,620px);max-height:min(92dvh,900px);overflow-y:auto;background:#fbfaf4;border:1px solid #ffffff80;border-radius:16px;box-shadow:0 30px 100px #07160f66}
+.visit-close{position:absolute;z-index:4;right:14px;top:14px;width:44px;height:44px;border:1px solid #ffffff88;border-radius:50%;background:#f8f7efdd;color:#334d3c;display:grid;place-items:center;cursor:pointer}
+.visit-landscape{height:240px;position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(180deg,#dcebdc,#e8efd9 58%,#c4d9c5)}
+.visit-sun{position:absolute;right:17%;top:27px;width:76px;height:76px;border-radius:50%;background:#f4dfaa;box-shadow:0 0 0 18px #f4dfaa33,0 0 60px #f4dfaa99}
+.visit-hill{position:absolute;bottom:-40px;border-radius:50% 50% 0 0}
+.visit-hill-back{left:-8%;width:116%;height:150px;background:#a8c5a8;transform:rotate(-5deg)}
+.visit-hill-front{left:14%;width:75%;height:115px;background:#628d70;transform:rotate(3deg)}
+.visit-feature{position:absolute;z-index:2;left:50%;bottom:45px;transform:translateX(-50%);width:106px;height:106px;border-radius:50%;display:grid;place-items:center;background:#eaf1df;color:#426d50;border:1px solid #ffffffa8;box-shadow:0 12px 35px #254a3540}
+.visit-glow{position:absolute;z-index:3;width:9px;height:9px;border-radius:50%;background:#fff0b2;box-shadow:0 0 16px 6px #fff0b277;animation:visit-glow 3s ease-in-out infinite alternate}
+.visit-glow-one{left:24%;top:42%}.visit-glow-two{right:24%;top:34%;animation-delay:-1.4s}
+.visit-art-caption{position:absolute;z-index:4;left:20px;bottom:14px;color:#315c46;font-size:8px;font-weight:700;letter-spacing:.16em}
+.visit-content{padding:28px 34px 34px}
+.visit-content h2{font:500 clamp(30px,5vw,42px) Fraunces,serif;letter-spacing:-.035em;margin:8px 0 3px}
+.visit-atmosphere{font:italic 17px Fraunces,serif;color:#78947b;margin:0 0 16px}
+.visit-story{max-width:500px;color:#6e7d70;font-size:13px;line-height:1.85;margin:0}
+.visit-invitation{display:flex;gap:12px;align-items:flex-start;padding:15px 16px;margin:22px 0;background:#edf2e8;border:1px solid #e1e9dc;border-radius:9px}
+.visit-invitation-mark{width:28px;height:28px;flex:none;border-radius:50%;display:grid;place-items:center;background:#dce9d8;color:#587c60}
+.visit-invitation strong{font-size:11px;color:#405d48}
+.visit-invitation p{font-size:11px;line-height:1.65;color:#78887a;margin:4px 0 0}
+.visit-landscape-pond{background:linear-gradient(180deg,#d8e9e4,#c5ddd2 60%,#8eb6a5)}.visit-landscape-pond .visit-feature{background:#c9e7df;color:#4e8c83;box-shadow:0 0 0 12px #d7ede466,0 12px 35px #254a3540}
+.visit-landscape-lantern{background:linear-gradient(180deg,#e9dfc8,#d9d7b7 58%,#9ab89a)}.visit-landscape-lantern .visit-sun{background:#f4d58e;box-shadow:0 0 0 20px #f4d58e33,0 0 70px #f4d58eaa}.visit-landscape-lantern .visit-feature{background:#f8e7b4;color:#9a7945}
+.visit-landscape-meadow{background:linear-gradient(180deg,#e8e8d1,#dbe7c5 58%,#a6c493)}.visit-landscape-meadow .visit-feature{background:#f3edc9;color:#8d9b55}
+.visit-landscape-brook{background:linear-gradient(180deg,#d8e8e7,#c4ded5 58%,#91bcae)}.visit-landscape-brook .visit-feature{background:#d4eee8;color:#4c8c86}
+.visit-landscape-fireflies{background:linear-gradient(180deg,#9eafaa,#718f83 58%,#456b59)}.visit-landscape-fireflies .visit-sun{background:#f3e8bb;opacity:.5}.visit-landscape-fireflies .visit-feature{background:#dce9d8;color:#64856a}.visit-landscape-fireflies .visit-art-caption{color:#f3f2d9}
+.visit-landscape-moonwell{background:linear-gradient(180deg,#aabdc4,#8ea9a9 58%,#5c8276)}.visit-landscape-moonwell .visit-sun{background:#f3f0d7;box-shadow:0 0 0 18px #f3f0d733,0 0 65px #f3f0d799}.visit-landscape-moonwell .visit-feature{background:#e7eee3;color:#637e83}
+@keyframes visit-glow{from{opacity:.35;transform:translateY(4px)}to{opacity:1;transform:translateY(-5px)}}
+@media(max-width:640px){.visit-backdrop{padding:10px;align-items:center}.visit-modal{border-radius:13px;max-height:94dvh}.visit-landscape{height:190px}.visit-feature{width:86px;height:86px;bottom:35px}.visit-content{padding:23px 20px 22px}.visit-story{font-size:12px}.visit-atmosphere{font-size:16px}.visit-invitation{margin:17px 0;padding:13px}.visit-button{flex:1}}
+@media(prefers-reduced-motion:reduce){.visit-glow{animation:none}}
