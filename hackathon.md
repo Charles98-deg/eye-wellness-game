@@ -62,3 +62,7 @@ Created the production Convex deployment `stoic-dinosaur-116` in US East (N. Vir
 
 ### 2026-12-26 - playable progression release
 Extended the island from four to seven discoverable landmarks, with new brook, firefly, and moonwell scene elements. Added reduced-motion-aware environmental animation and mobile scene sizing. Corrected the reward economy: players earn one dew per completed whole minute, early returns receive only fully completed minutes, and incomplete pauses never grant a full reward. Added discovery-specific return feedback and Playwright coverage for early returns and five-minute reward scaling. Gameplay rules and product guardrails are documented in `docs/gameplay-loop.md`. Verification is running in GitHub Actions.
+
+
+### 2026-12-26 - playable world progression verification
+The expanded reward and progression release passed GitHub Actions run 51994616692: dependency audit, lint, TypeScript, production build, Chromium setup, and all 11 Playwright end-to-end tests. Coverage includes earned rewards, early return fairness, 5-minute scaling, all seven landmark progression, seasonal transition at 20 dew, pause/resume, persistence, timer reconciliation, preferences, malformed state recovery, and mobile overflow.
