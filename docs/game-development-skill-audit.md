@@ -1,0 +1,55 @@
+# Game-development skill audit
+
+Reviewed on 2026-12-26 for The Resting World.
+
+## Source set and provenance
+
+The project owner supplied a 52-repository research set. The relevant game-development references include:
+
+- [mrdoob/three.js](https://github.com/mrdoob/three.js) — 3D rendering and scene composition.
+- [dimforge/rapier.js](https://github.com/dimforge/rapier.js) — browser physics; its README states that this repository has been merged into [dimforge/rapier](https://github.com/dimforge/rapier), under `typescript/`.
+- [ahujasid/mcp-for-blender](https://github.com/ahujasid/mcp-for-blender) — Blender workflow integration.
+- [colyseus/colyseus](https://github.com/colyseus/colyseus) — authoritative multiplayer state and matchmaking.
+- [microsoft/playwright](https://github.com/microsoft/playwright) — real browser interaction and end-to-end verification.
+- [gamedev-skills/awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) — router and discipline skills for game design, feel, visuals, UI, asset production, persistence and playtesting.
+
+The game-development skill collection was inspected at commit `2edd54a2af7234030770e862b155057df79988be`. This document records guidance and links; it does not vendor upstream skill files or copy third-party implementation code. The project owner's source-evidence audit classified third-party reuse status as unknown, so source-derived code/assets are not copied into this repository without a separate license review.
+
+## Skills selected for this release
+
+| Skill | How its method is applied |
+|---|---|
+| `router` | Detect and preserve the existing Next.js/React browser-game target; route each task to a relevant discipline rather than changing engines by default. |
+| `game-loop` | Build a repeatable player journey, play it, observe the result and refine the weakest part of the loop. |
+| `game-feel` | Make return, discovery and world-growth feedback legible and satisfying without pressure or punishment. |
+| `game-ui-ux` | Keep the island and discovery controls responsive, accessible and understandable on touch screens. |
+| `game-visuals` | Use restrained environmental motion, lighting cues and seasonal palette changes; preserve the calm visual hierarchy. |
+| `create-game-assets` | Keep the current original procedural/vector-style art direction coherent; validate assets in the actual game and record provenance. |
+| `save-systems` | Treat progress as versionable plain data and avoid cloud snapshots regressing local progress. |
+| `web-game-playtest` | Verify real player actions with Playwright, screenshots/state assertions, mobile viewport checks and browser error checks. |
+| `performance-optimization` | Keep effects lightweight and respect reduced-motion; measure before adding a costly rendering layer. |
+
+## Engine and dependency decisions
+
+The current target is a mobile-first browser game built with Next.js 15, React 19, TypeScript and CSS. It is not a physics game, multiplayer game or free-roaming 3D simulation.
+
+- **Three.js:** the upstream scene-setup and materials/lighting guidance was reviewed. No Three.js renderer is added in this release: the current experience is a small illustrated island, not a 3D navigation game. A WebGL/WebGPU renderer would add GPU, bundle, fallback and mobile thermal costs without solving the current player problem. If the product later requires free camera movement, depth-based navigation or 3D object manipulation, revisit Three.js with a representative mobile performance test.
+- **Rapier:** not added. There are no dynamic bodies, collision puzzles or physical interactions that need a physics engine. The supplied `rapier.js` repository also points to the consolidated Rapier repository.
+- **Colyseus:** not added. The game is intentionally single-player and has no shared real-time world or matchmaking requirement.
+- **Blender MCP:** retained as a possible future asset-authoring workflow, not a runtime dependency. Current scene art is authored in the app and does not need a Blender bridge.
+- **Playwright:** retained and extended because browser interaction, timer correctness, progression and mobile layout are core release risks.
+
+## Changes in this iteration
+
+- Added accessible, keyboard-focusable island hotspots for discovered landmarks. Selecting a map hotspot and selecting its discovery tile both update the same place story.
+- Added a return reveal that previews newly earned landmarks before the player commits dew to the world.
+- Added a short island-growth celebration and restrained motion for clouds, flowers and water; reduced-motion preferences disable the added effects.
+- Added distinct seasonal palettes to make the existing four-stage progression visually clearer.
+- Changed local/cloud reconciliation to retain the highest known cumulative counters and the union of valid discoveries rather than blindly replacing local progress with a remote snapshot.
+- Expanded Convex's allowlist to all seven landmarks and made cloud saves monotonic so a stale snapshot cannot remove discoveries or reduce cumulative counters.
+
+## Validation
+
+The new Playwright coverage checks that a new landmark is previewed before collection and that discovered places can be explored directly from the island. Existing tests continue to cover reward calculation, progression, timer behavior, persistence and narrow mobile layout.
+
+A green CI run verifies the browser suite and build. It does not by itself verify a production Convex deployment, real multi-device synchronization or physical-device GPU performance; those remain explicit live checks.
