@@ -7,10 +7,12 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("a player can take a break, earn dew, and keep progress after reload", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-12-26T12:00:00Z") });
   await expect(page.getByRole("heading", { name: /a world that grows/i })).toBeVisible();
   await page.getByRole("button", { name: /take a quiet break/i }).click();
   await expect(page.getByText("A MOMENT FOR YOURSELF")).toBeVisible();
-  await page.getByRole("button", { name: "I'm back" }).click();
+  await page.clock.fastForward(60_000);
+  await page.getByRole("button", { name: "Add to my world" }).click();
   await expect(page.getByText("WELCOME BACK")).toBeVisible();
   await page.getByRole("button", { name: /add to my world/i }).click();
   await expect(page.locator(".dew-pill strong")).toHaveText("1");
@@ -30,9 +32,10 @@ test("a player can pause and resume a quiet break", async ({ page }) => {
 });
 
 test("landmarks unlock through gentle play progression", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-12-26T12:00:00Z") });
   for (let i = 0; i < 3; i += 1) {
     await page.getByRole("button", { name: /take a quiet break/i }).click();
-    await page.getByRole("button", { name: "I'm back" }).click();
+    await page.clock.fastForward(60_000);
     await page.getByRole("button", { name: /add to my world/i }).click();
   }
   await expect(page.locator(".dew-pill strong")).toHaveText("3");
@@ -40,6 +43,27 @@ test("landmarks unlock through gentle play progression", async ({ page }) => {
   await expect(page.getByText("DISCOVERED").nth(1)).toBeVisible();
 });
 
+
+
+test("an early return does not grant unearned dew", async ({ page }) => {
+  await page.getByRole("button", { name: /take a quiet break/i }).click();
+  await page.getByRole("button", { name: "I'm back" }).click();
+  await expect(page.getByText(/No dew this time/i)).toBeVisible();
+  await page.getByRole("button", { name: /return to my world/i }).click();
+  await expect(page.locator(".dew-pill strong")).toHaveText("0");
+});
+
+test("a five-minute completed break grants five dew", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-12-26T12:00:00Z") });
+  await page.getByRole("button", { name: "Open settings" }).click();
+  await page.getByRole("button", { name: "5 min" }).click();
+  await page.getByRole("button", { name: /save preferences/i }).click();
+  await page.getByRole("button", { name: /take a quiet break/i }).click();
+  await page.clock.fastForward(300_000);
+  await expect(page.getByText("+5 dew")).toBeVisible();
+  await page.getByRole("button", { name: /add to my world/i }).click();
+  await expect(page.locator(".dew-pill strong")).toHaveText("5");
+});
 
 test("the break timer uses elapsed time rather than counting background ticks", async ({ page }) => {
   await page.clock.install({ time: new Date("2026-12-26T12:00:00Z") });
