@@ -1,0 +1,31 @@
+# Hackathon log
+
+- **Project:** The Resting World
+- **Event:** Build Break
+- **What it does:** A restorative world-building game that rewards screen-break habits with gentle island progression.
+- **Live app:** not deployed
+- **Repo:** https://github.com/Charles98-deg/eye-wellness-game
+- **Frontend:** not deployed
+- **Convex deployment:** not deployed
+- **Components:** none
+- **Partner stack:** convex
+- **Convex features:** schema, indexed table, query, mutation
+- **Auth:** none
+- **AI models:** none
+- **Started:** 2026-12-26T12:27:04Z
+- **Last updated:** 2026-12-26T12:29:59Z
+
+## Partner evidence
+
+- **Convex:** anonymous player progress schema, indexed lookup, state query, and persistence mutation (`convex/schema.ts`, `convex/game.ts`)
+
+## Log
+
+### 2026-12-26 - 27af414
+Initialized the Next.js, React, TypeScript, and Convex application foundation. Added the initial dependency manifest and development scripts (`package.json`).
+
+### 2026-12-26 - da28ac6
+Built the first playable Resting World interface: island setting, landmark discovery, dew progression, break settings, a low-attention timer flow, and local progress storage. Added the Convex player schema and state functions (`src/app/page.tsx`, `src/app/globals.css`, `convex/schema.ts`, `convex/game.ts`).
+
+### 2026-12-26 - 8d1af90
+Connected optional anonymous progress synchronization to Convex and added pause/resume handling for break sessions. Local storage remains the fallback when no Convex URL is configured (`src/app/page.tsx`).
