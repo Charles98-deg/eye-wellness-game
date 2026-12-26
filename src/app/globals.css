@@ -48,3 +48,20 @@
 .story-progress{text-align:right;display:flex;flex-direction:column;gap:3px}.story-progress strong{font:500 19px Fraunces;color:#476b50}.story-progress span{font-size:9px;color:#89988a}
 @media(max-width:640px){.world-scene{height:285px}.scene-island{width:88%;height:125px;bottom:60px}.scene-tree{transform:scale(.72)}.tree-center{transform:scale(.88)}.tree-left{left:12%}.tree-right{right:12%}.scene-sun{width:76px;height:76px;top:32px;right:14%}.world-explorer-bottom{padding:12px}.discovery-list{grid-template-columns:repeat(2,minmax(0,1fr))}.discovery-tile{padding:10px}.landmark-story{gap:9px}.story-copy h3{font-size:17px}.story-progress strong{font-size:16px}.scene-label{left:14px;right:14px;font-size:7px}}
 @media(prefers-reduced-motion:no-preference){.scene-tree{animation:tree-sway 6s ease-in-out infinite alternate;transform-origin:bottom center}.tree-left{animation-delay:-2s}.tree-right{animation-delay:-4s}.scene-sun{animation:sun-breathe 8s ease-in-out infinite alternate}@keyframes tree-sway{from{translate:0 0}to{translate:2px 0}}@keyframes sun-breathe{from{box-shadow:0 0 0 18px #f4e4b133,0 0 50px #f3e5b866}to{box-shadow:0 0 0 30px #f4e4b133,0 0 75px #f3e5b8aa}}}
+
+
+/* A real transition out of the app: the break becomes the whole experience. */
+.session-overlay{background:radial-gradient(ellipse at 50% 28%,#315846 0%,#1d382d 48%,#12251e 100%);padding:24px}
+.session-card{width:min(100%,540px);padding:48px 54px;border-radius:18px;box-shadow:0 35px 100px #07160f88;border:1px solid #ffffff24}
+.session-orbit{height:132px;margin-bottom:18px}
+.orbit-ring{width:104px;height:104px;box-shadow:0 0 0 15px #e7eee3,0 0 0 30px #edf1e9}
+.orbit-flower{font-size:50px}
+.session-card h2{font-size:clamp(38px,6vw,48px);letter-spacing:-.035em}
+.session-card>p{font-size:12px;max-width:320px}
+.timer{font-size:clamp(58px,9vw,72px);letter-spacing:.04em;margin-top:28px}
+.timer-caption{font-size:9px}
+.session-controls{margin-top:27px}
+.session-controls .primary-button,.finish-button{min-height:46px;padding-left:23px;padding-right:23px}
+.session-footnote{font-size:10px}
+.close-session{width:34px;height:34px;border:0;border-radius:50%;background:#edf1e8;color:#617562;display:grid;place-items:center}
+@media(max-width:640px){.session-overlay{padding:16px}.session-card{padding:38px 24px;border-radius:16px}.session-orbit{height:112px}.timer{margin-top:22px}.session-controls{gap:8px}.session-controls .primary-button,.finish-button{padding:12px 15px}}
