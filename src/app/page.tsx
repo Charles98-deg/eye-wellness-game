@@ -219,6 +219,7 @@ export default function Home() {
     setActive(false);
     if (secondsLeft === 0) {
       setPaused(false);
+      setPendingReward(length);
       setComplete(true);
     } else {
       setPaused(true);
