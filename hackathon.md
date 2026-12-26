@@ -3,9 +3,9 @@
 - **Project:** The Resting World
 - **Event:** Build Break
 - **What it does:** A restorative world-building game that rewards screen-break habits with gentle island progression.
-- **Live app:** not deployed
+- **Live app:** https://eye-game-eta.vercel.app (current Vercel deployment; release hardening awaits PR merge)
 - **Repo:** https://github.com/Charles98-deg/eye-wellness-game
-- **Frontend:** not deployed
+- **Frontend:** Vercel
 - **Convex deployment:** not deployed
 - **Components:** none
 - **Partner stack:** convex, sentry
@@ -13,12 +13,12 @@
 - **Auth:** none
 - **AI models:** none
 - **Started:** 2026-12-26T12:27:04Z
-- **Last updated:** 2026-12-26T15:52:30Z
+- **Last updated:** 2026-12-26T17:04:39Z
 
 ## Partner evidence
 
-- **Convex:** anonymous player progress schema, indexed lookup, state query, and persistence mutation (`convex/schema.ts`, `convex/game.ts`)
-- **Sentry:** official Next.js SDK initialized for browser and Node.js runtime, request-error capture, and React error boundaries; optional DSN and source-map upload configuration are documented (`src/instrumentation-client.ts`, `src/sentry.server.config.ts`, `src/instrumentation.ts`, `src/app/error.tsx`, `src/app/global-error.tsx`, `next.config.ts`). Monitoring remains inactive until `NEXT_PUBLIC_SENTRY_DSN` is configured. GitHub Actions passed TypeScript checks, the production build, and all three Chromium end-to-end tests (`.github/workflows/ci.yml`, `e2e/game.spec.ts`).
+- **Convex:** anonymous player progress schema, indexed lookup, state query, and persistence mutation are implemented (`convex/schema.ts`, `convex/game.ts`). A production Convex deployment and `NEXT_PUBLIC_CONVEX_URL` are still not configured, so the live app currently uses browser-local persistence.
+- **Sentry:** official Next.js SDK initialized for browser and Node.js runtime, request-error capture, route-transition tracing, and React error boundaries; user-info collection is disabled and session replay is off (`src/instrumentation-client.ts`, `src/sentry.server.config.ts`, `src/instrumentation.ts`, `src/app/error.tsx`, `src/app/global-error.tsx`, `next.config.ts`). The builder reports that the project's DSN is configured in Vercel and the app was redeployed; event ingestion has not yet been independently verified.
 
 ## Log
 
@@ -45,3 +45,9 @@ Verified the app in GitHub Actions: dependency installation, TypeScript checks, 
 
 ### 2026-12-26 - Sentry integration
 Added Sentry's Next.js SDK for client/server error monitoring, request-error capture, route-transition tracing, and user-facing error boundaries. Disabled user-info collection and left session replay off; monitoring remains opt-in until a project DSN is configured (`src/instrumentation-client.ts`, `src/sentry.server.config.ts`, `src/instrumentation.ts`, `src/app/error.tsx`, `src/app/global-error.tsx`, `next.config.ts`, `.env.example`, `docs/sentry-setup.md`).
+
+### 2026-12-26 - release hardening (6a5a346)
+Hardened break timing with an elapsed-time deadline and focus/visibility reconciliation; persisted break and reminder preferences; validated and recovered malformed local progress; made Convex status explicit with local-first fallback; improved accessible dialog and progress semantics; validated anonymous Convex state; and expanded Chromium coverage to eight end-to-end tests. Added lint to CI and corrected Next.js ESLint flat/legacy preset compatibility. GitHub Actions passed lint, TypeScript checks, production build, Chromium installation, and all eight end-to-end tests (run 51978814907). Release hardening is in pull request #1 and has not yet been merged to the live deployment.
+
+### 2026-12-26 - dependency hardening (dab791f)
+Updated the vulnerable transitive PostCSS dependency to the patched 8.5.23+ line using a scoped npm override without migrating the app from Next.js 15.5.9. Verified the dependency graph with npm audit: zero vulnerabilities. CI now enforces `npm audit --audit-level=high` as a release gate, in addition to lint, type-check, production build, and eight Chromium end-to-end tests (successful verification run 51979482078).

@@ -7,7 +7,10 @@ import { ArrowUpRight, Check, ChevronRight, Droplets, Play, Settings2, Sparkles,
 
 type SessionLength = 1 | 2 | 5;
 type WorldState = { dew: number; sessions: number; days: number; lastDay: string; discovered: string[]; playerId: string; };
+type LocalSettings = { length: SessionLength; reminder: boolean; reminderMinutes: number };
 const STORAGE_KEY = "resting-world-v1";
+const SETTINGS_KEY = "resting-world-settings-v1";
+const defaultSettings: LocalSettings = { length: 1, reminder: true, reminderMinutes: 50 };
 const landmarks = [
   { id: "fern", name: "Fernlight Grove", detail: "A quiet canopy for new beginnings", cost: 0, icon: "🌿" },
   { id: "pond", name: "Stillwater Pool", detail: "A mirror for the morning sky", cost: 3, icon: "💧" },
@@ -22,8 +25,34 @@ function readWorld(): WorldState {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return freshWorld();
     const parsed = JSON.parse(raw) as Partial<WorldState>;
-    return { ...freshWorld(), ...parsed, discovered: Array.isArray(parsed.discovered) ? parsed.discovered : ["fern"] };
+    const fallback = freshWorld();
+    const validLandmarks = new Set(landmarks.map((item) => item.id));
+    const discovered = Array.isArray(parsed.discovered)
+      ? [...new Set(parsed.discovered.filter((id): id is string => typeof id === "string" && validLandmarks.has(id)))]
+      : fallback.discovered;
+    return {
+      dew: typeof parsed.dew === "number" && Number.isFinite(parsed.dew) ? Math.max(0, Math.min(100000, Math.floor(parsed.dew))) : fallback.dew,
+      sessions: typeof parsed.sessions === "number" && Number.isFinite(parsed.sessions) ? Math.max(0, Math.min(100000, Math.floor(parsed.sessions))) : fallback.sessions,
+      days: typeof parsed.days === "number" && Number.isFinite(parsed.days) ? Math.max(0, Math.min(100000, Math.floor(parsed.days))) : fallback.days,
+      lastDay: typeof parsed.lastDay === "string" ? parsed.lastDay.slice(0, 10) : fallback.lastDay,
+      discovered: discovered.includes("fern") ? discovered : ["fern", ...discovered],
+      playerId: typeof parsed.playerId === "string" && parsed.playerId.trim().length > 0 && parsed.playerId.trim().length <= 64 ? parsed.playerId.trim() : fallback.playerId,
+    };
   } catch { return freshWorld(); }
+}
+
+function readSettings(): LocalSettings {
+  if (typeof window === "undefined") return defaultSettings;
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    if (!raw) return defaultSettings;
+    const parsed = JSON.parse(raw) as Partial<LocalSettings>;
+    return {
+      length: [1, 2, 5].includes(parsed.length as number) ? parsed.length as SessionLength : defaultSettings.length,
+      reminder: typeof parsed.reminder === "boolean" ? parsed.reminder : defaultSettings.reminder,
+      reminderMinutes: [25, 40, 50, 60].includes(parsed.reminderMinutes as number) ? parsed.reminderMinutes as number : defaultSettings.reminderMinutes,
+    };
+  } catch { return defaultSettings; }
 }
 
 function formatTime(seconds: number) {
@@ -34,10 +63,12 @@ export default function Home() {
   const [world, setWorld] = useState<WorldState>(freshWorld);
   const [ready, setReady] = useState(false);
   const [cloudReady, setCloudReady] = useState(false);
+  const [cloudConnected, setCloudConnected] = useState(false);
   const [paused, setPaused] = useState(false);
   const convexRef = useRef<ConvexReactClient | null>(null);
   const [length, setLength] = useState<SessionLength>(1);
   const [remaining, setRemaining] = useState(60);
+  const [deadline, setDeadline] = useState<number | null>(null);
   const [active, setActive] = useState(false);
   const [complete, setComplete] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -48,38 +79,84 @@ export default function Home() {
 
   useEffect(() => {
     const local = readWorld();
+    const settings = readSettings();
     setWorld(local);
+    setLength(settings.length);
+    setReminder(settings.reminder);
+    setReminderMinutes(settings.reminderMinutes);
     setReady(true);
     const url = process.env.NEXT_PUBLIC_CONVEX_URL;
     if (!url) { setCloudReady(true); return; }
-    const client = new ConvexReactClient(url);
+    let client: ConvexReactClient;
+    try {
+      client = new ConvexReactClient(url);
+    } catch {
+      setCloudReady(true);
+      setToast("Cloud sync is unavailable; your progress is saved on this device.");
+      return;
+    }
     convexRef.current = client;
+    let cancelled = false;
     client.query(api.game.getState, { playerId: local.playerId })
       .then((remote) => {
+        if (cancelled) return;
         if (remote) setWorld({ ...local, ...remote, playerId: local.playerId });
+        setCloudConnected(true);
       })
-      .catch(() => setToast("Cloud sync is unavailable; your progress is saved on this device."))
-      .finally(() => setCloudReady(true));
-    return () => { client.close(); convexRef.current = null; };
+      .catch(() => {
+        if (!cancelled) setToast("Cloud sync is unavailable; your progress is saved on this device.");
+      })
+      .finally(() => {
+        if (!cancelled) setCloudReady(true);
+      });
+    return () => {
+      cancelled = true;
+      client.close();
+      if (convexRef.current === client) convexRef.current = null;
+    };
   }, []);
   useEffect(() => {
     if (!ready) return;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(world));
-    if (cloudReady && convexRef.current) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(world)); }
+    catch { /* The current session remains usable when browser storage is unavailable. */ }
+    if (cloudReady && cloudConnected && convexRef.current) {
       convexRef.current.mutation(api.game.saveState, {
         playerId: world.playerId, dew: world.dew, sessions: world.sessions,
         days: world.days, lastDay: world.lastDay, discovered: world.discovered,
-      }).catch(() => setToast("Cloud sync paused. Your progress remains on this device."));
+      }).catch(() => {
+        setCloudConnected(false);
+        setToast("Cloud sync paused. Your progress remains on this device.");
+      });
     }
-  }, [world, ready, cloudReady]);
+  }, [world, ready, cloudReady, cloudConnected]);
   useEffect(() => {
-    if (!active) return;
-    const id = window.setInterval(() => setRemaining((n) => {
-      if (n <= 1) { window.clearTimeout(id); setActive(false); setPaused(false); setComplete(true); return 0; }
-      return n - 1;
-    }), 1000);
-    return () => window.clearInterval(id);
-  }, [active]);
+    if (!ready) return;
+    try {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ length, reminder, reminderMinutes }));
+    } catch { /* Preferences fall back to in-memory values when storage is unavailable. */ }
+  }, [ready, length, reminder, reminderMinutes]);
+  useEffect(() => {
+    if (!active || deadline === null) return;
+    const updateRemaining = () => {
+      const secondsLeft = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      setRemaining(secondsLeft);
+      if (secondsLeft === 0) {
+        setActive(false);
+        setPaused(false);
+        setComplete(true);
+        setDeadline(null);
+      }
+    };
+    const id = window.setInterval(updateRemaining, 1000);
+    window.addEventListener("focus", updateRemaining);
+    document.addEventListener("visibilitychange", updateRemaining);
+    updateRemaining();
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener("focus", updateRemaining);
+      document.removeEventListener("visibilitychange", updateRemaining);
+    };
+  }, [active, deadline]);
   useEffect(() => {
     if (!toast) return;
     const id = window.setTimeout(() => setToast(""), 2600);
@@ -100,11 +177,17 @@ export default function Home() {
   const progress = next ? Math.min(100, (world.dew / next.cost) * 100) : 100;
 
   const startSession = useCallback(() => {
-    setRemaining(length * 60); setComplete(false); setPaused(false); setActive(true); setToast("Your quiet minute starts now.");
+    setRemaining(length * 60);
+    setDeadline(Date.now() + length * 60 * 1000);
+    setComplete(false);
+    setPaused(false);
+    setActive(true);
+    setToast("Your quiet minute starts now.");
   }, [length]);
   const finishSession = useCallback(() => {
     setWorld((current) => {
-      const day = new Date().toISOString().slice(0, 10);
+      const now = new Date();
+      const day = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
       const days = current.lastDay === day ? current.days : current.days + 1;
       const dew = current.dew + length;
       const discovered = [...current.discovered];
@@ -113,7 +196,30 @@ export default function Home() {
     });
     setComplete(false); setActive(false); setToast(`+${length} dew collected. Your world is growing.`);
   }, [length]);
-  const cancelSession = () => { setActive(false); setPaused(false); setComplete(false); setRemaining(length * 60); };
+  const pauseSession = useCallback(() => {
+    const secondsLeft = deadline === null ? remaining : Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+    setRemaining(secondsLeft);
+    setDeadline(null);
+    setActive(false);
+    if (secondsLeft === 0) {
+      setPaused(false);
+      setComplete(true);
+    } else {
+      setPaused(true);
+    }
+  }, [deadline, remaining]);
+  const resumeSession = useCallback(() => {
+    setDeadline(Date.now() + remaining * 1000);
+    setPaused(false);
+    setActive(true);
+  }, [remaining]);
+  const cancelSession = () => {
+    setActive(false);
+    setPaused(false);
+    setComplete(false);
+    setDeadline(null);
+    setRemaining(length * 60);
+  };
 
   if (!ready) return <main className="loading"><span className="brand-mark">✳</span><p>Waking the world…</p></main>;
 
@@ -149,10 +255,10 @@ export default function Home() {
 
       <section className="content-grid">
         <div className="world-panel">
-          <div className="section-heading"><div><div className="eyebrow">THE ISLANDS</div><h2>Your world, so far</h2></div><span className="world-status"><span className="status-dot"/> Growing gently</span></div>
+          <div className="section-heading"><div><div className="eyebrow">THE ISLANDS</div><h2>Your world, so far</h2></div><span className="world-status" role="status"><span className="status-dot"/>{cloudConnected ? "Cloud connected" : cloudReady ? "Saved on this device" : "Syncing…"}</span></div>
           <div className="island-card">
             <div className="island-visual"><div className="island-sun"/><div className="mini-island"><span>🌳</span><span>🌱</span><span>🌾</span></div><div className="mini-water"/></div>
-            <div className="island-info"><div className="island-kicker">YOUR FIRST PLACE</div><h3>Fernlight Grove</h3><p>A small patch of quiet, ready for whatever comes next.</p><div className="progress-label"><span>Next discovery</span><strong>{next ? `${world.dew} / ${next.cost} dew` : "All places found"}</strong></div><div className="progress-track"><span style={{ width: `${progress}%` }}/></div><div className="next-discovery">{next ? <><span>{next.icon}</span><span>{next.name}</span><span className="discovery-cost">{next.cost - world.dew} dew to go</span></> : <><Sparkles size={14}/> Your world is complete. For now.</>}</div></div>
+            <div className="island-info"><div className="island-kicker">YOUR FIRST PLACE</div><h3>Fernlight Grove</h3><p>A small patch of quiet, ready for whatever comes next.</p><div className="progress-label"><span>Next discovery</span><strong>{next ? `${world.dew} / ${next.cost} dew` : "All places found"}</strong></div><div className="progress-track" role="progressbar" aria-label="Progress to the next island discovery" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)}><span style={{ width: `${progress}%` }}/></div><div className="next-discovery">{next ? <><span>{next.icon}</span><span>{next.name}</span><span className="discovery-cost">{next.cost - world.dew} dew to go</span></> : <><Sparkles size={14}/> Your world is complete. For now.</>}</div></div>
           </div>
           <div className="landmark-row">{landmarks.map((item) => <div className={`landmark ${world.discovered.includes(item.id) ? "found" : "locked"}`} key={item.id}><span className="landmark-icon">{item.icon}</span><span className="landmark-name">{item.name}</span><span className="landmark-state">{world.discovered.includes(item.id) ? "DISCOVERED" : `${item.cost} DEW`}</span></div>)}</div>
         </div>
@@ -168,11 +274,11 @@ export default function Home() {
 
       <footer className="footer"><span>✳ THE RESTING WORLD</span><span>GROW A LITTLE. LOOK AWAY.</span><span>MADE FOR MOMENTS BETWEEN MOMENTS.</span></footer>
 
-      {(active || paused) && <div className="session-overlay"><div className="session-card"><button className="close-session" onClick={cancelSession} aria-label="End break"><X size={18}/></button><div className="session-orbit"><div className="orbit-ring"/><span className="orbit-flower">✳</span><span className="orbit-leaf">✦</span></div><div className="eyebrow">A MOMENT FOR YOURSELF</div><h2>Look away.<br/><em>We'll be here.</em></h2><p>Find something comfortably far away. Let your shoulders soften. There's nothing to watch here.</p><div className="timer">{formatTime(remaining)}</div><div className="timer-caption">YOUR QUIET MOMENT</div><div className="session-controls"><button className="primary-button" onClick={() => { setPaused(!paused); setActive(paused); }}><Play size={16}/> {paused ? "Resume" : "Pause"}</button><button className="finish-button" onClick={() => { setActive(false); setPaused(false); setComplete(true); }}>I'm back</button></div><span className="session-footnote">You can return whenever you're ready.</span></div></div>}
+      {(active || paused) && <div className="session-overlay"><div className="session-card" role="dialog" aria-modal="true" aria-labelledby="session-title"><button className="close-session" onClick={cancelSession} aria-label="End break"><X size={18}/></button><div className="session-orbit"><div className="orbit-ring"/><span className="orbit-flower">✳</span><span className="orbit-leaf">✦</span></div><div className="eyebrow">A MOMENT FOR YOURSELF</div><h2 id="session-title">Look away.<br/><em>We&apos;ll be here.</em></h2><p>Find something comfortably far away. Let your shoulders soften. There&apos;s nothing to watch here.</p><div className="timer">{formatTime(remaining)}</div><div className="timer-caption">YOUR QUIET MOMENT</div><div className="session-controls"><button className="primary-button" onClick={paused ? resumeSession : pauseSession}><Play size={16}/> {paused ? "Resume" : "Pause"}</button><button className="finish-button" onClick={() => { setActive(false); setPaused(false); setDeadline(null); setComplete(true); }}>I&apos;m back</button></div><span className="session-footnote">You can return whenever you&apos;re ready.</span></div></div>}
 
-      {complete && <div className="session-overlay"><div className="session-card completion-card"><button className="close-session" onClick={() => setComplete(false)} aria-label="Close"><X size={18}/></button><div className="completion-symbol">✳</div><div className="eyebrow">WELCOME BACK</div><h2>A little space.<br/><em>A little more life.</em></h2><p>Would you like to add this moment to your world?</p><div className="reward-preview"><span>💧</span><strong>+{length} dew</strong><span>for your island</span></div><button className="primary-button full-button" onClick={finishSession}><Check size={17}/> Add to my world</button><button className="quiet-button" onClick={() => setComplete(false)}>Maybe later</button></div></div>}
+      {complete && <div className="session-overlay"><div className="session-card completion-card" role="dialog" aria-modal="true" aria-labelledby="completion-title"><button className="close-session" onClick={() => setComplete(false)} aria-label="Close"><X size={18}/></button><div className="completion-symbol">✳</div><div className="eyebrow">WELCOME BACK</div><h2 id="completion-title">A little space.<br/><em>A little more life.</em></h2><p>Would you like to add this moment to your world?</p><div className="reward-preview"><span>💧</span><strong>+{length} dew</strong><span>for your island</span></div><button className="primary-button full-button" onClick={finishSession}><Check size={17}/> Add to my world</button><button className="quiet-button" onClick={() => setComplete(false)}>Maybe later</button></div></div>}
 
-      {settingsOpen && <div className="modal-backdrop" onClick={() => setSettingsOpen(false)}><section className="settings-modal" onClick={(e) => e.stopPropagation()}><button className="close-session" onClick={() => setSettingsOpen(false)} aria-label="Close settings"><X size={18}/></button><div className="eyebrow">MAKE IT YOURS</div><h2>Your quiet rhythm</h2><p className="modal-intro">Choose a gentle pace that fits your day.</p><label className="setting-label">Break length</label><div className="choice-row">{([1,2,5] as SessionLength[]).map((n) => <button key={n} className={length === n ? "choice selected" : "choice"} onClick={() => { setLength(n); setRemaining(n * 60); }}>{n} min</button>)}</div><div className="setting-line"><div><strong>Break reminders</strong><span>Local reminder preference</span></div><button className={reminder ? "toggle on" : "toggle"} onClick={async () => {
+      {settingsOpen && <div className="modal-backdrop" onClick={() => setSettingsOpen(false)}><section className="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title" onClick={(e) => e.stopPropagation()}><button className="close-session" onClick={() => setSettingsOpen(false)} aria-label="Close settings"><X size={18}/></button><div className="eyebrow">MAKE IT YOURS</div><h2 id="settings-title">Your quiet rhythm</h2><p className="modal-intro">Choose a gentle pace that fits your day.</p><label className="setting-label">Break length</label><div className="choice-row">{([1,2,5] as SessionLength[]).map((n) => <button key={n} type="button" aria-pressed={length === n} className={length === n ? "choice selected" : "choice"} onClick={() => { setLength(n); setRemaining(n * 60); }}>{n} min</button>)}</div><div className="setting-line"><div><strong>Break reminders</strong><span>Local reminder preference</span></div><button type="button" aria-pressed={reminder} className={reminder ? "toggle on" : "toggle"} onClick={async () => {
           const nextReminder = !reminder;
           setReminder(nextReminder);
           if (nextReminder && "Notification" in window && Notification.permission === "default") {
@@ -180,7 +286,7 @@ export default function Home() {
           }
         }} aria-label="Toggle reminders"><span/></button></div><label className="setting-label" htmlFor="reminder-frequency">Reminder interval</label><select id="reminder-frequency" value={reminderMinutes} onChange={(e) => setReminderMinutes(Number(e.target.value))}><option value={25}>Every 25 minutes</option><option value={40}>Every 40 minutes</option><option value={50}>Every 50 minutes</option><option value={60}>Every hour</option></select><p className="settings-footnote">Reminders run while this page is open. Browser notifications are optional and require permission.</p><button className="primary-button full-button" onClick={() => setSettingsOpen(false)}>Save preferences <Check size={16}/></button></section></div>}
 
-      {toast && <div className="toast"><span>✳</span>{toast}</div>}
+      {toast && <div className="toast" role="status" aria-live="polite"><span>✳</span>{toast}</div>}
     </main>
   );
 }
