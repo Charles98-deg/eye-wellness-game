@@ -39,3 +39,59 @@ test("landmarks unlock through gentle play progression", async ({ page }) => {
   await expect(page.getByText("Stillwater Pool")).toBeVisible();
   await expect(page.getByText("DISCOVERED").nth(1)).toBeVisible();
 });
+
+
+test("the break timer uses elapsed time rather than counting background ticks", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-12-26T12:00:00Z") });
+  await page.reload();
+  await page.getByRole("button", { name: /take a quiet break/i }).click();
+  await expect(page.locator(".timer")).toHaveText("01:00");
+  await page.clock.fastForward(60_000);
+  await expect(page.getByText("WELCOME BACK")).toBeVisible();
+});
+
+test("break and reminder preferences survive a reload", async ({ page }) => {
+  await page.getByRole("button", { name: "Open settings" }).click();
+  await page.getByRole("button", { name: "5 min" }).click();
+  await page.getByRole("button", { name: "Toggle reminders" }).click();
+  await page.getByLabel("Reminder interval").selectOption("40");
+  await page.getByRole("button", { name: /save preferences/i }).click();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: /a world that grows/i })).toBeVisible();
+  await page.getByRole("button", { name: "Open settings" }).click();
+  await expect(page.getByRole("button", { name: "5 min" })).toHaveClass(/selected/);
+  await expect(page.getByRole("button", { name: "Toggle reminders" })).not.toHaveClass(/on/);
+  await expect(page.getByLabel("Reminder interval")).toHaveValue("40");
+});
+
+test("the layout remains usable on a narrow mobile viewport", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole("heading", { name: /a world that grows/i })).toBeVisible();
+  const dimensions = await page.evaluate(() => ({
+    documentWidth: document.documentElement.scrollWidth,
+    viewportWidth: window.innerWidth,
+  }));
+  expect(dimensions.documentWidth).toBeLessThanOrEqual(dimensions.viewportWidth);
+  await page.getByRole("button", { name: /take a quiet break/i }).click();
+  await expect(page.getByRole("heading", { name: /look away/i })).toBeVisible();
+});
+
+test("malformed local progress does not prevent the game from opening", async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem("resting-world-v1", "{not-json"));
+  await page.reload();
+  await expect(page.getByRole("heading", { name: /a world that grows/i })).toBeVisible();
+  await expect(page.locator(".dew-pill strong")).toHaveText("0");
+});
+
+test("paused time is not counted against a break", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-12-26T12:00:00Z") });
+  await page.reload();
+  await page.getByRole("button", { name: /take a quiet break/i }).click();
+  await page.clock.fastForward(10_000);
+  await page.getByRole("button", { name: "Pause" }).click();
+  await page.clock.fastForward(30_000);
+  await expect(page.locator(".timer")).toHaveText("00:50");
+  await page.getByRole("button", { name: "Resume" }).click();
+  await page.clock.fastForward(50_000);
+  await expect(page.getByText("WELCOME BACK")).toBeVisible();
+});

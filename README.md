@@ -15,7 +15,7 @@ A gentle world-building game that rewards screen-break habits. The world grows w
 - One-, two-, and five-minute break sessions with pause/resume and early completion.
 - Dew rewards and gentle progression.
 - Local-first anonymous progress storage.
-- Optional Convex cloud persistence when `NEXT_PUBLIC_CONVEX_URL` is configured.
+- Optional Convex cloud persistence when `NEXT_PUBLIC_CONVEX_URL` is configured. Progress uses an anonymous ID stored in this browser; there is no account or cross-device recovery.
 - Optional Sentry error monitoring and performance tracing when `NEXT_PUBLIC_SENTRY_DSN` is configured.
 - Responsive layout and reduced-motion support.
 

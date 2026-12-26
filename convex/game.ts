@@ -22,16 +22,22 @@ export const saveState = mutation({
     discovered: v.array(v.string()),
   },
   handler: async (ctx, args) => {
-    const existing = await ctx.db.query("players").withIndex("by_player", (q) => q.eq("playerId", args.playerId)).unique();
+    const playerId = args.playerId.trim();
+    if (playerId.length < 8 || playerId.length > 64) {
+      throw new Error("Invalid anonymous player identifier.");
+    }
+    const existing = await ctx.db.query("players").withIndex("by_player", (q) => q.eq("playerId", playerId)).unique();
+    const discovered = [...new Set(args.discovered)].filter((id) => ["fern", "pond", "lantern", "meadow"].includes(id));
+    if (!discovered.includes("fern")) discovered.unshift("fern");
     const safe = {
       dew: Math.max(0, Math.min(100000, Math.floor(args.dew))),
       sessions: Math.max(0, Math.min(100000, Math.floor(args.sessions))),
       days: Math.max(0, Math.min(100000, Math.floor(args.days))),
-      lastDay: args.lastDay.slice(0, 10),
-      discovered: [...new Set(args.discovered)].filter((id) => ["fern", "pond", "lantern", "meadow"].includes(id)),
+      lastDay: /^\d{4}-\d{2}-\d{2}$/.test(args.lastDay) ? args.lastDay : "",
+      discovered,
       updatedAt: Date.now(),
     };
     if (existing) await ctx.db.patch(existing._id, safe);
-    else await ctx.db.insert("players", { ...initial(args.playerId), ...safe });
+    else await ctx.db.insert("players", { ...initial(playerId), ...safe });
   },
 });
