@@ -162,7 +162,7 @@ export default function Home() {
       window.removeEventListener("focus", updateRemaining);
       document.removeEventListener("visibilitychange", updateRemaining);
     };
-  }, [active, deadline]);
+  }, [active, deadline, length]);
   useEffect(() => {
     if (!toast) return;
     const id = window.setTimeout(() => setToast(""), 2600);
