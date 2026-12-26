@@ -38,7 +38,7 @@ test("landmarks unlock through gentle play progression", async ({ page }) => {
     await page.getByRole("button", { name: /add to my world/i }).click();
   }
   await expect(page.locator(".dew-pill strong")).toHaveText("3");
-  await expect(page.getByText("Stillwater Pool")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Stillwater Pool DISCOVERED/i })).toBeVisible();
   await expect(page.getByText("DISCOVERED").nth(1)).toBeVisible();
 });
 
