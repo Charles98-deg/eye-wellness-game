@@ -180,7 +180,6 @@ export default function Home() {
   }, [ready, reminder, reminderMinutes]);
 
   const next = landmarks.find((item) => !world.discovered.includes(item.id));
-  const progress = next ? Math.min(100, (world.dew / next.cost) * 100) : 100;
 
   const startSession = useCallback(() => {
     setRemaining(length * 60);
@@ -197,6 +196,7 @@ export default function Home() {
       setToast("Thank you for taking a moment. Your world will be here when you return.");
       return;
     }
+    const newlyDiscovered = landmarks.filter((item) => !world.discovered.includes(item.id) && item.cost <= world.dew + pendingReward);
     setWorld((current) => {
       const now = new Date();
       const day = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
@@ -206,9 +206,12 @@ export default function Home() {
       landmarks.forEach((item) => { if (item.cost <= dew && !discovered.includes(item.id)) discovered.push(item.id); });
       return { ...current, dew, sessions: current.sessions + 1, days, lastDay: day, discovered };
     });
-    setComplete(false); setActive(false); setToast(`+${pendingReward} dew collected. Your world is growing.`);
+    setComplete(false); setActive(false);
+    setToast(newlyDiscovered.length
+      ? `+${pendingReward} dew. You discovered ${newlyDiscovered.map((item) => item.name).join(", ")}!`
+      : `+${pendingReward} dew collected. Your world is growing.`);
     setPendingReward(0);
-  }, [pendingReward]);
+  }, [pendingReward, world]);
   const pauseSession = useCallback(() => {
     const secondsLeft = deadline === null ? remaining : Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
     setRemaining(secondsLeft);
