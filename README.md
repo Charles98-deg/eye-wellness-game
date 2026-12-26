@@ -13,7 +13,7 @@ A gentle world-building game that rewards screen-break habits. The world grows w
 
 - A restorative island world with seven discoverable landmarks, each with its own explorable place scene, short story and gentle off-screen invitation.
 - One-, two-, and five-minute break sessions with pause/resume and early completion.
-- Dew rewards and gentle progression.
+- Dew rewards, seven landmark discoveries, and four lasting world keepsakes that continue changing the island after the initial landmarks are found.
 - Local-first anonymous progress storage.
 - Optional Convex cloud persistence when `NEXT_PUBLIC_CONVEX_URL` is configured. Progress uses an anonymous ID stored in this browser; there is no account or cross-device recovery.
 - Optional Sentry error monitoring and performance tracing when `NEXT_PUBLIC_SENTRY_DSN` is configured.
