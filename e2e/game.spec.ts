@@ -12,7 +12,6 @@ test("a player can take a break, earn dew, and keep progress after reload", asyn
   await page.getByRole("button", { name: /take a quiet break/i }).click();
   await expect(page.getByText("A MOMENT FOR YOURSELF")).toBeVisible();
   await page.clock.fastForward(60_000);
-  await page.getByRole("button", { name: "Add to my world" }).click();
   await expect(page.getByText("WELCOME BACK")).toBeVisible();
   await page.getByRole("button", { name: /add to my world/i }).click();
   await expect(page.locator(".dew-pill strong")).toHaveText("1");
