@@ -135,3 +135,6 @@
 }
 @media(max-width:640px){.scene-hotspot{width:27px;height:27px}.explore-hint{font-size:9px}.discovery-reveal{padding:12px}.reveal-icons{font-size:21px}}
 @media(prefers-reduced-motion:reduce){.world-scene.is-growing .scene-island,.world-scene.is-growing .scene-flower,.world-scene.is-growing .scene-pond,.world-scene.is-growing .scene-brook{animation:none!important}}
+
+.discovery-tile:focus-visible,.primary-button:focus-visible,.text-button:focus-visible,.icon-button:focus-visible,.finish-button:focus-visible,.quiet-button:focus-visible{outline:3px solid #789879;outline-offset:3px}
+.toast{max-width:calc(100vw - 32px);text-wrap:pretty;line-height:1.5}
