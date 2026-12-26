@@ -13,7 +13,7 @@ test("a player can take a break, earn dew, and keep progress after reload", asyn
   await expect(page.getByText("A MOMENT FOR YOURSELF")).toBeVisible();
   await page.clock.fastForward(60_000);
   await expect(page.getByText("WELCOME BACK")).toBeVisible();
-  await page.getByRole("button", { name: /add to my world/i }).click();
+  await page.getByRole("button", { name: /grow my world/i }).click();
   await expect(page.locator(".dew-pill strong")).toHaveText("1");
   await page.reload();
   await expect(page.locator(".dew-pill strong")).toHaveText("1");
@@ -35,7 +35,7 @@ test("landmarks unlock through gentle play progression", async ({ page }) => {
   for (let i = 0; i < 3; i += 1) {
     await page.getByRole("button", { name: /take a quiet break/i }).click();
     await page.clock.fastForward(60_000);
-    await page.getByRole("button", { name: /add to my world/i }).click();
+    await page.getByRole("button", { name: /grow my world/i }).click();
   }
   await expect(page.locator(".dew-pill strong")).toHaveText("3");
   await expect(page.getByRole("button", { name: /Stillwater Pool DISCOVERED/i })).toBeVisible();
@@ -60,7 +60,7 @@ test("a five-minute completed break grants five dew", async ({ page }) => {
   await page.getByRole("button", { name: /take a quiet break/i }).click();
   await page.clock.fastForward(300_000);
   await expect(page.getByText("+5 dew")).toBeVisible();
-  await page.getByRole("button", { name: /add to my world/i }).click();
+  await page.getByRole("button", { name: /grow my world/i }).click();
   await expect(page.locator(".dew-pill strong")).toHaveText("5");
 });
 
@@ -73,7 +73,7 @@ test("the island changes season as the player accumulates dew", async ({ page })
   for (let i = 0; i < 4; i += 1) {
     await page.getByRole("button", { name: /take a quiet break/i }).click();
     await page.clock.fastForward(300_000);
-    await page.getByRole("button", { name: /add to my world/i }).click();
+    await page.getByRole("button", { name: /grow my world/i }).click();
   }
   await expect(page.locator(".world-scene")).toHaveAttribute("data-season", "1");
   await expect(page.locator(".scene-label")).toContainText("Soft morning");
