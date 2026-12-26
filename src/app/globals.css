@@ -65,3 +65,24 @@
 .session-footnote{font-size:10px}
 .close-session{width:34px;height:34px;border:0;border-radius:50%;background:#edf1e8;color:#617562;display:grid;place-items:center}
 @media(max-width:640px){.session-overlay{padding:16px}.session-card{padding:38px 24px;border-radius:16px}.session-orbit{height:112px}.timer{margin-top:22px}.session-controls{gap:8px}.session-controls .primary-button,.finish-button{padding:12px 15px}}
+
+
+/* The expanded world has visible landmarks, not just a higher counter. */
+.scene-brook{position:absolute;z-index:5;left:25%;bottom:19px;width:50%;height:27px;border-radius:50%;background:linear-gradient(90deg,#79b9b0,#b5d9ca,#6daaa4);border:2px solid #c7e2c9;transform:rotate(-8deg);box-shadow:0 2px 0 #477e6b55}
+.scene-brook i{position:absolute;top:8px;width:22px;border-top:2px solid #e7f2d9;border-radius:50%}
+.scene-brook i:nth-child(1){left:18%}.scene-brook i:nth-child(2){left:49%}.scene-brook i:nth-child(3){right:12%}
+.scene-fireflies{position:absolute;inset:0;z-index:7;pointer-events:none}
+.scene-fireflies i{position:absolute;width:7px;height:7px;border-radius:50%;background:#fff0a8;box-shadow:0 0 10px 4px #fff0a866;animation:firefly-drift 3.8s ease-in-out infinite alternate}
+.scene-fireflies i:nth-child(1){left:22%;top:35%}.scene-fireflies i:nth-child(2){left:38%;top:55%;animation-delay:-1s}.scene-fireflies i:nth-child(3){left:61%;top:30%;animation-delay:-2s}.scene-fireflies i:nth-child(4){left:76%;top:49%;animation-delay:-.5s}.scene-fireflies i:nth-child(5){left:52%;top:66%;animation-delay:-1.8s}.scene-fireflies i:nth-child(6){left:31%;top:22%;animation-delay:-2.6s}
+.scene-moonwell{position:absolute;z-index:6;right:23%;bottom:23px;width:42px;height:23px;border-radius:50%;background:#b9d5c5;border:3px solid #e5e9c8;box-shadow:0 0 0 5px #d6e6cf55}
+.scene-moonwell i{position:absolute;left:12px;top:-19px;color:#fff0b3;font-style:normal;font-size:15px;text-shadow:0 0 9px #fff0b3}
+@keyframes firefly-drift{from{transform:translate3d(0,0,0);opacity:.45}to{transform:translate3d(7px,-9px,0);opacity:1}}
+.no-reward{font-size:10px;line-height:1.6;color:#7d897e}
+.discovery-tile{transition:transform .22s,border-color .22s,background .22s}
+.discovery-tile.is-found{cursor:pointer}
+.discovery-tile.is-found:hover{transform:translateY(-3px);border-color:#b5c9ae}
+.discovery-tile.is-locked{opacity:.62}
+.world-scene[data-stage="5"] .scene-island,.world-scene[data-stage="6"] .scene-island,.world-scene[data-stage="7"] .scene-island{animation:world-arrive .8s ease-out}
+@keyframes world-arrive{0%{transform:translateX(-50%) scale(.96);filter:brightness(1.12)}100%{transform:translateX(-50%) scale(1);filter:brightness(1)}}
+@media(max-width:640px){.world-scene{height:310px}.scene-island{width:88%;height:135px;bottom:63px}.scene-hill{bottom:75px}.scene-sun{width:76px;height:76px;top:28px}.scene-tree{transform:scale(.78)}.tree-center{transform:scale(.95)}.scene-brook{width:58%;left:20%}.scene-moonwell{right:13%}}
+@media(prefers-reduced-motion:reduce){.scene-fireflies i{animation:none}.world-scene[data-stage] .scene-island{animation:none}}
