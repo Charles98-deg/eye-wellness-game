@@ -8,16 +8,17 @@
 - **Frontend:** not deployed
 - **Convex deployment:** not deployed
 - **Components:** none
-- **Partner stack:** convex
+- **Partner stack:** convex, sentry
 - **Convex features:** schema, indexed table, query, mutation
 - **Auth:** none
 - **AI models:** none
 - **Started:** 2026-12-26T12:27:04Z
-- **Last updated:** 2026-12-26T12:40:30Z
+- **Last updated:** 2026-12-26T15:50:07Z
 
 ## Partner evidence
 
 - **Convex:** anonymous player progress schema, indexed lookup, state query, and persistence mutation (`convex/schema.ts`, `convex/game.ts`)
+- **Sentry:** official Next.js SDK initialized for browser and Node.js runtime, request-error capture, and React error boundaries; optional DSN and source-map upload configuration are documented (`src/instrumentation-client.ts`, `src/sentry.server.config.ts`, `src/instrumentation.ts`, `src/app/error.tsx`, `src/app/global-error.tsx`, `next.config.ts`). Monitoring remains inactive until `NEXT_PUBLIC_SENTRY_DSN` is configured.
 
 ## Log
 
@@ -41,3 +42,6 @@ Fixed the strict Playwright locator found during the first browser run and moved
 
 ### 2026-12-26 - working tree
 Verified the app in GitHub Actions: dependency installation, TypeScript checks, production build, and all three Chromium end-to-end tests passed (`.github/workflows/ci.yml`, `e2e/game.spec.ts`).
+
+### 2026-12-26 - Sentry integration
+Added Sentry's Next.js SDK for client/server error monitoring, request-error capture, route-transition tracing, and user-facing error boundaries. Disabled user-info collection and left session replay off; monitoring remains opt-in until a project DSN is configured (`src/instrumentation-client.ts`, `src/sentry.server.config.ts`, `src/instrumentation.ts`, `src/app/error.tsx`, `src/app/global-error.tsx`, `next.config.ts`, `.env.example`, `docs/sentry-setup.md`).
