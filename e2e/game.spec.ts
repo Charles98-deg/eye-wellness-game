@@ -79,6 +79,33 @@ test("the island changes season as the player accumulates dew", async ({ page })
   await expect(page.locator(".scene-label")).toContainText("Soft morning");
 });
 
+
+test("the return ritual previews a new landmark before it is added", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-12-26T12:00:00Z") });
+  for (let i = 0; i < 2; i += 1) {
+    await page.getByRole("button", { name: /take a quiet break/i }).click();
+    await page.clock.fastForward(60_000);
+    await page.getByRole("button", { name: /grow my world/i }).click();
+  }
+  await page.getByRole("button", { name: /take a quiet break/i }).click();
+  await page.clock.fastForward(60_000);
+  await expect(page.locator(".discovery-reveal")).toContainText("Stillwater Pool");
+  await page.getByRole("button", { name: /grow my world/i }).click();
+  await expect(page.getByRole("button", { name: /Stillwater Pool DISCOVERED/i })).toBeVisible();
+});
+
+test("a player can explore a discovered landmark from the island itself", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-12-26T12:00:00Z") });
+  for (let i = 0; i < 3; i += 1) {
+    await page.getByRole("button", { name: /take a quiet break/i }).click();
+    await page.clock.fastForward(60_000);
+    await page.getByRole("button", { name: /grow my world/i }).click();
+  }
+  await page.getByRole("button", { name: "Explore Stillwater Pool" }).click();
+  await expect(page.locator(".story-copy h3")).toHaveText("Stillwater Pool");
+  await expect(page.locator(".world-scene")).toHaveAttribute("data-selected", "pond");
+});
+
 test("the break timer uses elapsed time rather than counting background ticks", async ({ page }) => {
   await page.clock.install({ time: new Date("2026-12-26T12:00:00Z") });
   await page.reload();
