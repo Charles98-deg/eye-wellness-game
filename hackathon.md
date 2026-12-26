@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** none
 - **Started:** 2026-12-26T12:27:04Z
-- **Last updated:** 2026-12-26T12:29:59Z
+- **Last updated:** 2026-12-26T12:34:00Z
 
 ## Partner evidence
 
@@ -29,3 +29,6 @@ Built the first playable Resting World interface: island setting, landmark disco
 
 ### 2026-12-26 - 8d1af90
 Connected optional anonymous progress synchronization to Convex and added pause/resume handling for break sessions. Local storage remains the fallback when no Convex URL is configured (`src/app/page.tsx`).
+
+### 2026-12-26 - working tree
+Added project setup documentation and a GitHub Actions workflow for automated TypeScript and production-build verification. Completed the optional reminder flow with in-page nudges and permission-based browser notifications (`.github/workflows/ci.yml`, `src/app/page.tsx`).
