@@ -16,6 +16,9 @@ const landmarks = [
   { id: "pond", name: "Stillwater Pool", detail: "A mirror for the morning sky", cost: 3, icon: "💧" },
   { id: "lantern", name: "The Lantern Tree", detail: "A little warmth in the wild", cost: 7, icon: "🏮" },
   { id: "meadow", name: "Cloudflower Meadow", detail: "A field that moves with the breeze", cost: 12, icon: "🌼" },
+  { id: "brook", name: "Mosslight Brook", detail: "A clear little stream winding through the roots", cost: 18, icon: "🌊" },
+  { id: "fireflies", name: "Firefly Hollow", detail: "A pocket of evening light, gathered one moment at a time", cost: 25, icon: "✨" },
+  { id: "moonwell", name: "The Moonwell", detail: "A quiet place to return to when the day grows loud", cost: 35, icon: "🌙" },
 ];
 const freshWorld = (): WorldState => ({ dew: 0, sessions: 0, days: 0, lastDay: "", discovered: ["fern"], playerId: Math.random().toString(36).slice(2, 12) });
 
@@ -71,6 +74,7 @@ export default function Home() {
   const [deadline, setDeadline] = useState<number | null>(null);
   const [active, setActive] = useState(false);
   const [complete, setComplete] = useState(false);
+  const [pendingReward, setPendingReward] = useState(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [reminder, setReminder] = useState(true);
   const [reminderMinutes, setReminderMinutes] = useState(50);
@@ -144,6 +148,7 @@ export default function Home() {
       if (secondsLeft === 0) {
         setActive(false);
         setPaused(false);
+        setPendingReward(length);
         setComplete(true);
         setDeadline(null);
       }
@@ -181,22 +186,29 @@ export default function Home() {
     setRemaining(length * 60);
     setDeadline(Date.now() + length * 60 * 1000);
     setComplete(false);
+    setPendingReward(0);
     setPaused(false);
     setActive(true);
     setToast("Your quiet minute starts now.");
   }, [length]);
   const finishSession = useCallback(() => {
+    if (pendingReward <= 0) {
+      setComplete(false);
+      setToast("Thank you for taking a moment. Your world will be here when you return.");
+      return;
+    }
     setWorld((current) => {
       const now = new Date();
       const day = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
       const days = current.lastDay === day ? current.days : current.days + 1;
-      const dew = current.dew + length;
+      const dew = current.dew + pendingReward;
       const discovered = [...current.discovered];
       landmarks.forEach((item) => { if (item.cost <= dew && !discovered.includes(item.id)) discovered.push(item.id); });
       return { ...current, dew, sessions: current.sessions + 1, days, lastDay: day, discovered };
     });
-    setComplete(false); setActive(false); setToast(`+${length} dew collected. Your world is growing.`);
-  }, [length]);
+    setComplete(false); setActive(false); setToast(`+${pendingReward} dew collected. Your world is growing.`);
+    setPendingReward(0);
+  }, [pendingReward]);
   const pauseSession = useCallback(() => {
     const secondsLeft = deadline === null ? remaining : Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
     setRemaining(secondsLeft);
@@ -218,6 +230,7 @@ export default function Home() {
     setActive(false);
     setPaused(false);
     setComplete(false);
+    setPendingReward(0);
     setDeadline(null);
     setRemaining(length * 60);
   };
@@ -270,10 +283,13 @@ export default function Home() {
                 {world.discovered.includes("pond") && <div className="scene-pond"><span/></div>}
                 {world.discovered.includes("lantern") && <div className="scene-lantern"><i/><b>✦</b></div>}
                 {world.discovered.includes("meadow") && <div className="scene-meadow"><i/><i/><i/><i/><i/></div>}
+                {world.discovered.includes("brook") && <div className="scene-brook"><i/><i/><i/></div>}
+                {world.discovered.includes("fireflies") && <div className="scene-fireflies"><i/><i/><i/><i/><i/><i/></div>}
+                {world.discovered.includes("moonwell") && <div className="scene-moonwell"><i>✦</i></div>}
               </div>
               <div className="scene-water water-back"/><div className="scene-water water-front"/>
               <div className="scene-spark spark-one">✧</div><div className="scene-spark spark-two">✦</div>
-              <div className="scene-label"><span>YOUR LITTLE WORLD</span><span>{world.discovered.length} / 4 places discovered</span></div>
+              <div className="scene-label"><span>YOUR LITTLE WORLD</span><span>{world.discovered.length} / {landmarks.length} places discovered</span></div>
             </div>
             <div className="world-explorer-bottom">
               <div className="discovery-list" aria-label="Island discoveries">
@@ -304,9 +320,14 @@ export default function Home() {
 
       <footer className="footer"><span>✳ THE RESTING WORLD</span><span>GROW A LITTLE. LOOK AWAY.</span><span>MADE FOR MOMENTS BETWEEN MOMENTS.</span></footer>
 
-      {(active || paused) && <div className="session-overlay"><div className="session-card" role="dialog" aria-modal="true" aria-labelledby="session-title"><button className="close-session" onClick={cancelSession} aria-label="End break"><X size={18}/></button><div className="session-orbit"><div className="orbit-ring"/><span className="orbit-flower">✳</span><span className="orbit-leaf">✦</span></div><div className="eyebrow">A MOMENT FOR YOURSELF</div><h2 id="session-title">Look away.<br/><em>We&apos;ll be here.</em></h2><p>Find something comfortably far away. Let your shoulders soften. There&apos;s nothing to watch here.</p><div className="timer">{formatTime(remaining)}</div><div className="timer-caption">YOUR QUIET MOMENT</div><div className="session-controls"><button className="primary-button" onClick={paused ? resumeSession : pauseSession}><Play size={16}/> {paused ? "Resume" : "Pause"}</button><button className="finish-button" onClick={() => { setActive(false); setPaused(false); setDeadline(null); setComplete(true); }}>I&apos;m back</button></div><span className="session-footnote">You can return whenever you&apos;re ready.</span></div></div>}
+      {(active || paused) && <div className="session-overlay"><div className="session-card" role="dialog" aria-modal="true" aria-labelledby="session-title"><button className="close-session" onClick={cancelSession} aria-label="End break"><X size={18}/></button><div className="session-orbit"><div className="orbit-ring"/><span className="orbit-flower">✳</span><span className="orbit-leaf">✦</span></div><div className="eyebrow">A MOMENT FOR YOURSELF</div><h2 id="session-title">Look away.<br/><em>We&apos;ll be here.</em></h2><p>Find something comfortably far away. Let your shoulders soften. There&apos;s nothing to watch here.</p><div className="timer">{formatTime(remaining)}</div><div className="timer-caption">YOUR QUIET MOMENT</div><div className="session-controls"><button className="primary-button" onClick={paused ? resumeSession : pauseSession}><Play size={16}/> {paused ? "Resume" : "Pause"}</button><button className="finish-button" onClick={() => {
+          const secondsLeft = deadline === null ? remaining : Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+          setRemaining(secondsLeft);
+          setPendingReward(Math.floor(Math.max(0, length * 60 - secondsLeft) / 60));
+          setActive(false); setPaused(false); setDeadline(null); setComplete(true);
+        }}>I&apos;m back</button></div><span className="session-footnote">You can return whenever you&apos;re ready.</span></div></div>}
 
-      {complete && <div className="session-overlay"><div className="session-card completion-card" role="dialog" aria-modal="true" aria-labelledby="completion-title"><button className="close-session" onClick={() => setComplete(false)} aria-label="Close"><X size={18}/></button><div className="completion-symbol">✳</div><div className="eyebrow">WELCOME BACK</div><h2 id="completion-title">A little space.<br/><em>A little more life.</em></h2><p>Would you like to add this moment to your world?</p><div className="reward-preview"><span>💧</span><strong>+{length} dew</strong><span>for your island</span></div><button className="primary-button full-button" onClick={finishSession}><Check size={17}/> Add to my world</button><button className="quiet-button" onClick={() => setComplete(false)}>Maybe later</button></div></div>}
+      {complete && <div className="session-overlay"><div className="session-card completion-card" role="dialog" aria-modal="true" aria-labelledby="completion-title"><button className="close-session" onClick={() => setComplete(false)} aria-label="Close"><X size={18}/></button><div className="completion-symbol">✳</div><div className="eyebrow">WELCOME BACK</div><h2 id="completion-title">A little space.<br/><em>A little more life.</em></h2><p>Would you like to add this moment to your world?</p><div className="reward-preview">{pendingReward > 0 ? <><span>💧</span><strong>+{pendingReward} dew</strong><span>earned for your island</span></> : <span className="no-reward">No dew this time. You can still take a pause without earning anything.</span>}</div>{pendingReward > 0 ? <button className="primary-button full-button" onClick={finishSession}><Check size={17}/> Add to my world</button> : <button className="primary-button full-button" onClick={finishSession}>Return to my world <ChevronRight size={16}/></button>}<button className="quiet-button" onClick={() => setComplete(false)}>Maybe later</button></div></div>}
 
       {settingsOpen && <div className="modal-backdrop" onClick={() => setSettingsOpen(false)}><section className="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title" onClick={(e) => e.stopPropagation()}><button className="close-session" onClick={() => setSettingsOpen(false)} aria-label="Close settings"><X size={18}/></button><div className="eyebrow">MAKE IT YOURS</div><h2 id="settings-title">Your quiet rhythm</h2><p className="modal-intro">Choose a gentle pace that fits your day.</p><label className="setting-label">Break length</label><div className="choice-row">{([1,2,5] as SessionLength[]).map((n) => <button key={n} type="button" aria-pressed={length === n} className={length === n ? "choice selected" : "choice"} onClick={() => { setLength(n); setRemaining(n * 60); }}>{n} min</button>)}</div><div className="setting-line"><div><strong>Break reminders</strong><span>Local reminder preference</span></div><button type="button" aria-pressed={reminder} className={reminder ? "toggle on" : "toggle"} onClick={async () => {
           const nextReminder = !reminder;
