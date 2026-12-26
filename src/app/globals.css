@@ -138,3 +138,16 @@
 
 .discovery-tile:focus-visible,.primary-button:focus-visible,.text-button:focus-visible,.icon-button:focus-visible,.finish-button:focus-visible,.quiet-button:focus-visible{outline:3px solid #789879;outline-offset:3px}
 .toast{max-width:calc(100vw - 32px);text-wrap:pretty;line-height:1.5}
+
+
+/* Touch-first targets and clear focus states, following the UI UX Pro Max checks. */
+.icon-button{width:44px;height:44px}
+.close-session{width:44px;height:44px}
+.scene-hotspot{width:44px;height:44px;touch-action:manipulation}
+.choice{min-height:44px}
+.toggle{position:relative;width:44px;height:44px;min-width:44px;padding:0;background:transparent;display:inline-grid;place-items:center}
+.toggle:before{content:"";position:absolute;width:39px;height:22px;border-radius:20px;background:#d8ddd5;transition:background .2s}
+.toggle.on:before{background:#789879}
+.toggle span{position:absolute;left:7px;top:14px;width:16px;height:16px;background:#fff;border-radius:50%;transition:transform .2s;z-index:1}
+.toggle.on span{transform:translateX(17px)}
+@media(max-width:640px){.scene-hotspot{width:44px;height:44px}.icon-button{width:44px;height:44px}}
