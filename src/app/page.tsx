@@ -22,6 +22,16 @@ const landmarks = [
 ];
 const seasons = ["First light", "Soft morning", "Golden hour", "Blue hour"] as const;
 
+const landmarkExperiences: Record<string, { atmosphere: string; story: string; invitation: string }> = {
+  fern: { atmosphere: "A canopy for new beginnings", story: "Fernlight Grove is the first place to take root on your island. Ferns gather the morning dew beneath a patient canopy, and the paths here are always soft underfoot.", invitation: "When you step away, notice one small thing nearby that you had not noticed before." },
+  pond: { atmosphere: "A mirror for the morning sky", story: "Stillwater Pool holds the colours of the day without asking anything in return. Tiny ripples travel across its surface and disappear at the edge of the reeds.", invitation: "Let your gaze rest somewhere comfortably distant. There is no need to focus hard or follow a pattern." },
+  lantern: { atmosphere: "A little warmth in the wild", story: "The Lantern Tree keeps a gentle light for the hours when the island grows quiet. Its glow is a reminder that you can return without having to catch up.", invitation: "Soften your shoulders. Let the room around you be enough for a moment." },
+  meadow: { atmosphere: "A field that moves with the breeze", story: "Cloudflower Meadow is never quite still. Its flowers lean together in the wind, then find their own shape again. Nothing here is expected to bloom on a schedule.", invitation: "If it feels comfortable, stand and stretch in whatever way your body asks." },
+  brook: { atmosphere: "A clear stream beneath the roots", story: "Mosslight Brook winds between old stones. The water keeps moving, even when nobody is watching, and the little bridge is always waiting.", invitation: "Listen for one sound around you. Let it come and go without needing to name it." },
+  fireflies: { atmosphere: "A pocket of evening light", story: "Firefly Hollow appears as the light softens. Small points of warmth drift above the grass, each one brief and complete in itself.", invitation: "Give your attention permission to wander. You do not need to hold it on this screen." },
+  moonwell: { atmosphere: "A quiet place to return to", story: "The Moonwell is the island's most peaceful corner. Its water gathers the night sky, and the path here is open whenever you need a slower moment.", invitation: "Take one unhurried breath, then return to your day whenever you are ready." },
+};
+
 function LandmarkGlyph({ id, size = 22 }: { id: string; size?: number }) {
   const props = { size, strokeWidth: 1.7, "aria-hidden": true as const };
   switch (id) {
@@ -97,6 +107,7 @@ export default function Home() {
   const [tab, setTab] = useState<"world" | "guide">("world");
   const [toast, setToast] = useState("");
   const [selectedLandmark, setSelectedLandmark] = useState("fern");
+  const [visitOpen, setVisitOpen] = useState(false);
   const [growthPulse, setGrowthPulse] = useState(false);
 
   useEffect(() => {
@@ -319,7 +330,7 @@ export default function Home() {
               <div className="scene-hill hill-back"/><div className="scene-hill hill-mid"/>
               <div className="scene-island">
                 <div className="scene-path"/>
-                {landmarks.filter((item) => world.discovered.includes(item.id)).map((item) => <button key={item.id} type="button" className={`scene-hotspot hotspot-${item.id}`} aria-label={`Explore ${item.name}`} aria-pressed={selectedLandmark === item.id} onClick={() => setSelectedLandmark(item.id)}><span/></button>)}
+                {landmarks.filter((item) => world.discovered.includes(item.id)).map((item) => <button key={item.id} type="button" className={`scene-hotspot hotspot-${item.id}`} aria-label={`Explore ${item.name}`} aria-pressed={selectedLandmark === item.id} onClick={() => { setSelectedLandmark(item.id); setVisitOpen(true); }}><span/></button>)}
                 <div className="scene-tree tree-left"><i/><b/><span/></div>
                 <div className="scene-tree tree-center"><i/><b/><span/></div>
                 <div className="scene-tree tree-right"><i/><b/><span/></div>
@@ -340,7 +351,7 @@ export default function Home() {
               <div className="discovery-list" aria-label="Island discoveries">
                 {landmarks.map((item) => {
                   const found = world.discovered.includes(item.id);
-                  return <button key={item.id} type="button" disabled={!found} aria-pressed={selectedLandmark === item.id} className={`discovery-tile ${found ? "is-found" : "is-locked"} ${selectedLandmark === item.id ? "is-selected" : ""}`} onClick={() => setSelectedLandmark(item.id)}>
+                  return <button key={item.id} type="button" disabled={!found} aria-pressed={selectedLandmark === item.id} className={`discovery-tile ${found ? "is-found" : "is-locked"} ${selectedLandmark === item.id ? "is-selected" : ""}`} onClick={() => { setSelectedLandmark(item.id); setVisitOpen(true); }}>
                     <span className="discovery-emoji"><LandmarkGlyph id={item.id}/></span><span className="discovery-title">{item.name}</span><span className="discovery-status">{found ? "DISCOVERED" : `AT ${item.cost} DEW`}</span>
                   </button>;
                 })}
@@ -348,7 +359,7 @@ export default function Home() {
               <div className="landmark-story">
                 <div className="story-symbol"><LandmarkGlyph id={selectedLandmark} size={24}/></div>
                 <div className="story-copy"><div className="island-kicker">A PLACE IN YOUR WORLD</div><h3>{landmarks.find((item) => item.id === selectedLandmark)?.name ?? "Fernlight Grove"}</h3><p>{landmarks.find((item) => item.id === selectedLandmark)?.detail ?? "A quiet canopy for new beginnings"}</p></div>
-                <div className="story-progress"><strong>{next ? `${world.dew} / ${next.cost}` : `${landmarks.length} / ${landmarks.length}`}</strong><span>{next ? `dew to ${next.name}` : "all places found"}</span></div>
+                <div className="story-progress"><strong>{next ? `${world.dew} / ${next.cost}` : `${landmarks.length} / ${landmarks.length}`}</strong><span>{next ? `dew to ${next.name}` : "all places found"}</span></div><button type="button" className="visit-button" onClick={() => setVisitOpen(true)}>Enter place <ChevronRight size={14}/></button>
               </div>
             </div>
           </div>
@@ -360,6 +371,30 @@ export default function Home() {
           <button className="text-button" onClick={() => setTab(tab === "guide" ? "world" : "guide")}>{tab === "guide" ? "Back to your world" : "A note on screen breaks"} <ArrowUpRight size={15}/></button>
         </aside>
       </section>
+
+      {visitOpen && (() => {
+        const place = landmarks.find((item) => item.id === selectedLandmark) ?? landmarks[0];
+        const experience = landmarkExperiences[place.id] ?? landmarkExperiences.fern;
+        return <div className="visit-backdrop" onClick={() => setVisitOpen(false)}>
+          <section className="visit-modal" role="dialog" aria-modal="true" aria-labelledby="visit-title" onClick={(event) => event.stopPropagation()}>
+            <button type="button" className="visit-close" onClick={() => setVisitOpen(false)} aria-label="Return to island"><X size={18}/></button>
+            <div className={`visit-landscape visit-landscape-${place.id}`} aria-hidden="true">
+              <span className="visit-sun"/><span className="visit-hill visit-hill-back"/><span className="visit-hill visit-hill-front"/>
+              <span className="visit-feature"><LandmarkGlyph id={place.id} size={52}/></span>
+              <span className="visit-glow visit-glow-one"/><span className="visit-glow visit-glow-two"/>
+              <span className="visit-art-caption">A QUIET CORNER OF YOUR WORLD</span>
+            </div>
+            <div className="visit-content">
+              <div className="eyebrow">YOU FOUND A PLACE</div>
+              <h2 id="visit-title">{place.name}</h2>
+              <p className="visit-atmosphere">{experience.atmosphere}</p>
+              <p className="visit-story">{experience.story}</p>
+              <div className="visit-invitation"><span className="visit-invitation-mark">✳</span><div><strong>A small invitation</strong><p>{experience.invitation}</p></div></div>
+              <button type="button" className="primary-button full-button" onClick={() => setVisitOpen(false)}>Return to my island <ChevronRight size={16}/></button>
+            </div>
+          </section>
+        </div>;
+      })()}
 
       {tab === "guide" && <section className="guide-panel"><div className="eyebrow">A GENTLE REMINDER</div><h2>Let your eyes rest. Let your attention wander.</h2><p>During a break, look away from your display and let your focus settle on something comfortably distant. Stand, stretch, or simply notice the room around you. You do not need to follow an exercise or stare at a timer.</p><p>This game is a habit companion, not a medical treatment. If you have persistent discomfort or changes in vision, speak with an eye-care professional.</p></section>}
 
