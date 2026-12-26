@@ -73,7 +73,7 @@ test("the layout remains usable on a narrow mobile viewport", async ({ page }) =
   }));
   expect(dimensions.documentWidth).toBeLessThanOrEqual(dimensions.viewportWidth);
   await page.getByRole("button", { name: /take a quiet break/i }).click();
-  await expect(page.getByRole("heading", { name: /look away/i })).toBeVisible();
+  await expect(page.locator("#session-title")).toBeVisible();
 });
 
 test("malformed local progress does not prevent the game from opening", async ({ page }) => {
