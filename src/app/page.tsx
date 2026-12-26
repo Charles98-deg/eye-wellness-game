@@ -185,6 +185,11 @@ export default function Home() {
     return () => window.clearTimeout(id);
   }, [toast]);
   useEffect(() => {
+    if (!growthPulse) return;
+    const id = window.setTimeout(() => setGrowthPulse(false), 2200);
+    return () => window.clearTimeout(id);
+  }, [growthPulse]);
+  useEffect(() => {
     if (!ready || !reminder) return;
     const id = window.setInterval(() => {
       setToast("A gentle nudge: give your eyes a moment away from the screen.");
