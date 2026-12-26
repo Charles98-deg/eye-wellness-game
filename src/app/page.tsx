@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ConvexReactClient } from "convex/react";
 import { api } from "../../convex/_generated/api";
-import { ArrowUpRight, Check, ChevronRight, Droplets, Play, Settings2, Sparkles, Sun, Wind, X } from "lucide-react";
+import { ArrowUpRight, Check, ChevronRight, Droplet, Droplets, Flower2, Lamp, Leaf, Moon, Play, Settings2, Sparkles, Sprout, Sun, Waves, Wind, X } from "lucide-react";
 
 type SessionLength = 1 | 2 | 5;
 type WorldState = { dew: number; sessions: number; days: number; lastDay: string; discovered: string[]; playerId: string; };
@@ -21,6 +21,21 @@ const landmarks = [
   { id: "moonwell", name: "The Moonwell", detail: "A quiet place to return to when the day grows loud", cost: 35, icon: "🌙" },
 ];
 const seasons = ["First light", "Soft morning", "Golden hour", "Blue hour"] as const;
+
+function LandmarkGlyph({ id, size = 22 }: { id: string; size?: number }) {
+  const props = { size, strokeWidth: 1.7, "aria-hidden": true as const };
+  switch (id) {
+    case "fern": return <Sprout {...props} />;
+    case "pond": return <Droplet {...props} />;
+    case "lantern": return <Lamp {...props} />;
+    case "meadow": return <Flower2 {...props} />;
+    case "brook": return <Waves {...props} />;
+    case "fireflies": return <Sparkles {...props} />;
+    case "moonwell": return <Moon {...props} />;
+    default: return <Leaf {...props} />;
+  }
+}
+
 const freshWorld = (): WorldState => ({ dew: 0, sessions: 0, days: 0, lastDay: "", discovered: ["fern"], playerId: Math.random().toString(36).slice(2, 12) });
 
 function readWorld(): WorldState {
@@ -326,12 +341,12 @@ export default function Home() {
                 {landmarks.map((item) => {
                   const found = world.discovered.includes(item.id);
                   return <button key={item.id} type="button" disabled={!found} aria-pressed={selectedLandmark === item.id} className={`discovery-tile ${found ? "is-found" : "is-locked"} ${selectedLandmark === item.id ? "is-selected" : ""}`} onClick={() => setSelectedLandmark(item.id)}>
-                    <span className="discovery-emoji">{item.icon}</span><span className="discovery-title">{item.name}</span><span className="discovery-status">{found ? "DISCOVERED" : `AT ${item.cost} DEW`}</span>
+                    <span className="discovery-emoji"><LandmarkGlyph id={item.id}/></span><span className="discovery-title">{item.name}</span><span className="discovery-status">{found ? "DISCOVERED" : `AT ${item.cost} DEW`}</span>
                   </button>;
                 })}
               </div>
               <div className="landmark-story">
-                <div className="story-symbol">{landmarks.find((item) => item.id === selectedLandmark)?.icon ?? "🌿"}</div>
+                <div className="story-symbol"><LandmarkGlyph id={selectedLandmark} size={24}/></div>
                 <div className="story-copy"><div className="island-kicker">A PLACE IN YOUR WORLD</div><h3>{landmarks.find((item) => item.id === selectedLandmark)?.name ?? "Fernlight Grove"}</h3><p>{landmarks.find((item) => item.id === selectedLandmark)?.detail ?? "A quiet canopy for new beginnings"}</p></div>
                 <div className="story-progress"><strong>{next ? `${world.dew} / ${next.cost}` : "4 / 4"}</strong><span>{next ? `dew to ${next.name}` : "all places found"}</span></div>
               </div>
@@ -357,7 +372,7 @@ export default function Home() {
           setActive(false); setPaused(false); setDeadline(null); setComplete(true);
         }}>I&apos;m back</button></div><span className="session-footnote">You can return whenever you&apos;re ready.</span></div></div>}
 
-      {complete && <div className="session-overlay"><div className="session-card completion-card" role="dialog" aria-modal="true" aria-labelledby="completion-title"><button className="close-session" onClick={() => setComplete(false)} aria-label="Close"><X size={18}/></button><div className="completion-symbol">✳</div><div className="eyebrow">WELCOME BACK</div><h2 id="completion-title">A little space.<br/><em>A little more life.</em></h2><p>Would you like to add this moment to your world?</p><div className="reward-preview">{pendingReward > 0 ? <><span>💧</span><strong>+{pendingReward} dew</strong><span>earned for your island</span></> : <span className="no-reward">No dew this time. You can still take a pause without earning anything.</span>}</div>{pendingDiscoveries.length > 0 && <div className="discovery-reveal" aria-live="polite"><span className="reveal-icons">{pendingDiscoveries.map((item) => item.icon).join(" ")}</span><div><strong>A new place is ready to grow.</strong><p>{pendingDiscoveries.map((item) => item.name).join(", ")} {pendingDiscoveries.length === 1 ? "is" : "are"} waiting on your island.</p></div></div>}{pendingReward > 0 ? <button className="primary-button full-button" onClick={finishSession}><Sparkles size={17}/> Grow my world</button> : <button className="primary-button full-button" onClick={finishSession}>Return to my world <ChevronRight size={16}/></button>}<button className="quiet-button" onClick={() => setComplete(false)}>Maybe later</button></div></div>}
+      {complete && <div className="session-overlay"><div className="session-card completion-card" role="dialog" aria-modal="true" aria-labelledby="completion-title"><button className="close-session" onClick={() => setComplete(false)} aria-label="Close"><X size={18}/></button><div className="completion-symbol">✳</div><div className="eyebrow">WELCOME BACK</div><h2 id="completion-title">A little space.<br/><em>A little more life.</em></h2><p>Would you like to add this moment to your world?</p><div className="reward-preview">{pendingReward > 0 ? <><span>💧</span><strong>+{pendingReward} dew</strong><span>earned for your island</span></> : <span className="no-reward">No dew this time. You can still take a pause without earning anything.</span>}</div>{pendingDiscoveries.length > 0 && <div className="discovery-reveal" aria-live="polite"><span className="reveal-icons">{pendingDiscoveries.map((item) => <LandmarkGlyph key={item.id} id={item.id} size={24}/>)}</span><div><strong>A new place is ready to grow.</strong><p>{pendingDiscoveries.map((item) => item.name).join(", ")} {pendingDiscoveries.length === 1 ? "is" : "are"} waiting on your island.</p></div></div>}{pendingReward > 0 ? <button className="primary-button full-button" onClick={finishSession}><Sparkles size={17}/> Grow my world</button> : <button className="primary-button full-button" onClick={finishSession}>Return to my world <ChevronRight size={16}/></button>}<button className="quiet-button" onClick={() => setComplete(false)}>Maybe later</button></div></div>}
 
       {settingsOpen && <div className="modal-backdrop" onClick={() => setSettingsOpen(false)}><section className="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title" onClick={(e) => e.stopPropagation()}><button className="close-session" onClick={() => setSettingsOpen(false)} aria-label="Close settings"><X size={18}/></button><div className="eyebrow">MAKE IT YOURS</div><h2 id="settings-title">Your quiet rhythm</h2><p className="modal-intro">Choose a gentle pace that fits your day.</p><label className="setting-label">Break length</label><div className="choice-row">{([1,2,5] as SessionLength[]).map((n) => <button key={n} type="button" aria-pressed={length === n} className={length === n ? "choice selected" : "choice"} onClick={() => { setLength(n); setRemaining(n * 60); }}>{n} min</button>)}</div><div className="setting-line"><div><strong>Break reminders</strong><span>Local reminder preference</span></div><button type="button" aria-pressed={reminder} className={reminder ? "toggle on" : "toggle"} onClick={async () => {
           const nextReminder = !reminder;
