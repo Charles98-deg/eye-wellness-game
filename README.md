@@ -55,3 +55,12 @@ npm run test:e2e
 ```
 
 The GitHub Actions workflow runs npm dependency auditing, ESLint, TypeScript checks, a production build, and Chromium end-to-end tests on pushes and pull requests.
+
+
+## The playable world
+
+The Resting World is a single-player, mobile-first island-building game. Players take a quiet break away from the display, return to earn dew for completed whole minutes, and grow a small illustrated island. Discovered places can be explored directly from the island or from the discovery list. New landmarks are previewed before dew is added to the world. The island changes through four visual seasons as cumulative progress grows.
+
+Progress is stored locally and can sync to Convex when the deployment URL is configured. Cloud saves retain cumulative progress and discovered landmarks. The game has no punitive streaks, camera tracking, forced eye exercises or medical-treatment claims.
+
+See [the gameplay contract](docs/gameplay-loop.md) and [game-development skill audit](docs/game-development-skill-audit.md) for mechanics, design constraints, skill references and release limitations.
