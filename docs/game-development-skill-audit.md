@@ -12,6 +12,9 @@ The project owner supplied a 52-repository research set. The relevant game-devel
 - [colyseus/colyseus](https://github.com/colyseus/colyseus) — authoritative multiplayer state and matchmaking.
 - [microsoft/playwright](https://github.com/microsoft/playwright) — real browser interaction and end-to-end verification.
 - [gamedev-skills/awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) — router and discipline skills for game design, feel, visuals, UI, asset production, persistence and playtesting.
+- [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) — accessibility, touch target, responsive layout and motion review.
+- [Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill) — distinctive art direction, mobile-first composition and browser review.
+- [mattpocock/skills](https://github.com/mattpocock/skills) — TDD, code review and deep-module design guidance.
 
 The game-development skill collection was inspected at commit `2edd54a2af7234030770e862b155057df79988be`. This document records guidance and links; it does not vendor upstream skill files or copy third-party implementation code. The project owner's source-evidence audit classified third-party reuse status as unknown, so source-derived code/assets are not copied into this repository without a separate license review.
 
@@ -27,6 +30,9 @@ The game-development skill collection was inspected at commit `2edd54a2af7234030
 | `create-game-assets` | Keep the current original procedural/vector-style art direction coherent; validate assets in the actual game and record provenance. |
 | `save-systems` | Treat progress as versionable plain data and avoid cloud snapshots regressing local progress. |
 | `web-game-playtest` | Verify real player actions with Playwright, screenshots/state assertions, mobile viewport checks and browser error checks. |
+| UI UX Pro Max | Check accessible controls, touch targets, keyboard focus, responsive behavior and reduced-motion support. The island hotspots and key controls now meet a 44 px touch-target minimum. |
+| Taste Skill | Preserve the distinctive visual identity, give the opening one clear message, and make interactions reveal actual changes rather than decorative controls. |
+| Matt Pocock TDD / code-review / codebase-design | Keep tests at observable player-facing seams, review behavior against the gameplay contract, and avoid adding unnecessary engine layers or shallow abstractions. |
 | `performance-optimization` | Keep effects lightweight and respect reduced-motion; measure before adding a costly rendering layer. |
 
 ## Engine and dependency decisions
@@ -41,7 +47,7 @@ The current target is a mobile-first browser game built with Next.js 15, React 1
 
 ## Changes in this iteration
 
-- Added accessible, keyboard-focusable island hotspots for discovered landmarks. Selecting a map hotspot and selecting its discovery tile both update the same place story.
+- Added accessible, keyboard-focusable, 44 px touch-target island hotspots for discovered landmarks. Selecting a map hotspot and selecting its discovery tile both update the same place story.
 - Added a return reveal that previews newly earned landmarks before the player commits dew to the world.
 - Added a short island-growth celebration and restrained motion for clouds, flowers and water; reduced-motion preferences disable the added effects.
 - Added distinct seasonal palettes to make the existing four-stage progression visually clearer.
