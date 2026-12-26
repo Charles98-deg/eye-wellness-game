@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** none
 - **Started:** 2026-12-26T12:27:04Z
-- **Last updated:** 2026-12-26T12:34:00Z
+- **Last updated:** 2026-12-26T12:38:00Z
 
 ## Partner evidence
 
@@ -32,3 +32,6 @@ Connected optional anonymous progress synchronization to Convex and added pause/
 
 ### 2026-12-26 - working tree
 Added project setup documentation and a GitHub Actions workflow for automated TypeScript and production-build verification. Completed the optional reminder flow with in-page nudges and permission-based browser notifications (`.github/workflows/ci.yml`, `src/app/page.tsx`).
+
+### 2026-12-26 - working tree
+Added Chromium end-to-end coverage for the core player journey: taking a break, earning dew, persisting progress after reload, pausing/resuming, and unlocking the first landmark. CI now runs browser tests after the production build (`e2e/game.spec.ts`, `playwright.config.ts`, `.github/workflows/ci.yml`).
