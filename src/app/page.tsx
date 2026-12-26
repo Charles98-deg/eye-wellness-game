@@ -233,7 +233,7 @@ export default function Home() {
       setToast("Thank you for taking a moment. Your world will be here when you return.");
       return;
     }
-    const newlyDiscovered = landmarks.filter((item) => !world.discovered.includes(item.id) && item.cost <= world.dew + pendingReward);
+    const newlyDiscovered = landmarks.filter((item) => !world.discovered.includes(item.id) && item.cost > world.dew && item.cost <= world.dew + pendingReward);
     setSelectedLandmark(newlyDiscovered[0]?.id ?? selectedLandmark);
     setGrowthPulse(true);
     setWorld((current) => {
@@ -348,7 +348,7 @@ export default function Home() {
               <div className="landmark-story">
                 <div className="story-symbol"><LandmarkGlyph id={selectedLandmark} size={24}/></div>
                 <div className="story-copy"><div className="island-kicker">A PLACE IN YOUR WORLD</div><h3>{landmarks.find((item) => item.id === selectedLandmark)?.name ?? "Fernlight Grove"}</h3><p>{landmarks.find((item) => item.id === selectedLandmark)?.detail ?? "A quiet canopy for new beginnings"}</p></div>
-                <div className="story-progress"><strong>{next ? `${world.dew} / ${next.cost}` : "4 / 4"}</strong><span>{next ? `dew to ${next.name}` : "all places found"}</span></div>
+                <div className="story-progress"><strong>{next ? `${world.dew} / ${next.cost}` : `${landmarks.length} / ${landmarks.length}`}</strong><span>{next ? `dew to ${next.name}` : "all places found"}</span></div>
               </div>
             </div>
           </div>
