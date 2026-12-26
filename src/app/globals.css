@@ -86,3 +86,14 @@
 @keyframes world-arrive{0%{transform:translateX(-50%) scale(.96);filter:brightness(1.12)}100%{transform:translateX(-50%) scale(1);filter:brightness(1)}}
 @media(max-width:640px){.world-scene{height:310px}.scene-island{width:88%;height:135px;bottom:63px}.scene-hill{bottom:75px}.scene-sun{width:76px;height:76px;top:28px}.scene-tree{transform:scale(.78)}.tree-center{transform:scale(.95)}.scene-brook{width:58%;left:20%}.scene-moonwell{right:13%}}
 @media(prefers-reduced-motion:reduce){.scene-fireflies i{animation:none}.world-scene[data-stage] .scene-island{animation:none}}
+
+
+/* The island keeps changing after the first set of discoveries. */
+.world-scene[data-season="1"]{background:linear-gradient(180deg,#e9e7cf 0%,#e9e8d5 48%,#c9d8bd 100%)}
+.world-scene[data-season="1"] .scene-sun{background:#f0d89d;box-shadow:0 0 0 24px #f0d89d33,0 0 70px #f1d9a4aa}
+.world-scene[data-season="2"]{background:linear-gradient(180deg,#d8dfd8 0%,#d5e0d1 48%,#b5cbbd 100%)}
+.world-scene[data-season="2"] .scene-sun{background:#f3d9a5;opacity:.86;box-shadow:0 0 0 26px #f3d9a522,0 0 80px #f3d9a566}
+.world-scene[data-season="3"]{background:linear-gradient(180deg,#c9d5d0 0%,#c7d8cf 48%,#9db9aa 100%)}
+.world-scene[data-season="3"] .scene-sun{background:#f2e7c1;box-shadow:0 0 0 28px #f2e7c122,0 0 85px #f2e7c155}
+.world-scene[data-season="2"] .scene-fireflies i,.world-scene[data-season="3"] .scene-fireflies i{opacity:1;box-shadow:0 0 14px 5px #fff0a888}
+.world-scene[data-stage="2"] .scene-island,.world-scene[data-stage="3"] .scene-island,.world-scene[data-stage="4"] .scene-island{animation:world-arrive .8s ease-out}
