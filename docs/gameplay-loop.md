@@ -1,0 +1,43 @@
+# The Resting World — gameplay contract
+
+## Player promise
+Build a small restorative world by making room for real breaks away from the display. The game is a habit companion, not an eye treatment or a test of visual performance.
+
+## Core loop
+1. Choose a 1, 2, or 5-minute quiet break.
+2. The break screen removes the island/dashboard as a visual distraction and invites the player to look comfortably away from the device.
+3. The timer uses a wall-clock deadline and reconciles when the tab regains focus.
+4. On return, the player sees the reward earned from completed whole minutes.
+5. The player adds earned dew to the world.
+6. Reaching landmark thresholds changes the island scene and reveals new places.
+7. The player can return later; there are no streak penalties or lost-world mechanics.
+
+## Reward rules
+- One dew is earned for each fully completed minute.
+- A completed 1-minute break earns 1 dew; 2 minutes earns 2; 5 minutes earns 5.
+- Returning early earns only whole minutes actually completed. Less than one completed minute earns no dew.
+- A break with no dew is still a valid pause; the game never shames the player.
+- Dew and discoveries persist locally and sync to Convex when configured.
+
+## World progression
+| Landmark | Cumulative dew |
+|---|---:|
+| Fernlight Grove | Starting place |
+| Stillwater Pool | 3 |
+| The Lantern Tree | 7 |
+| Cloudflower Meadow | 12 |
+| Mosslight Brook | 18 |
+| Firefly Hollow | 25 |
+| The Moonwell | 35 |
+
+Each discovery changes the island composition. New landmarks add scene elements and a discovery toast. The world is persistent and has no decay.
+
+## Product guardrails
+- No camera, gaze tracking, forced blinking, eye-movement exercises, or visual-acuity claims.
+- No punitive streaks, FOMO, or competitive leaderboards.
+- Break guidance is optional and non-medical. Users can simply look away, stand, stretch, or notice their surroundings.
+- Reduced-motion preferences are respected.
+- The experience should work on narrow mobile screens without horizontal overflow.
+
+## Release verification
+The Playwright suite covers completed rewards, early returns, 5-minute reward scaling, persistence, pause/resume, timer reconciliation, settings persistence, malformed local state, and mobile layout. CI must pass before calling this release-ready.

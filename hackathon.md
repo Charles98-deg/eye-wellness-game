@@ -58,3 +58,7 @@ Merged the hardened release to `main` through PR #1. GitHub Actions passed the e
 
 ### 2026-12-26 - Convex production deployment
 Created the production Convex deployment `stoic-dinosaur-116` in US East (N. Virginia). Added a manually triggered GitHub Actions deployment workflow using the repository secret `CONVEX_DEPLOY_KEY`; the successful run deployed the production schema and functions (run 51985759539). The builder configured `NEXT_PUBLIC_CONVEX_URL` in Vercel and redeployed. A live smoke test observed the app's green `Cloud connected` indicator, completed a short break, saved the reward, and saw the dew, break, and day counters update. A reload-and-retrieve check remains desirable.
+
+
+### 2026-12-26 - playable progression release
+Extended the island from four to seven discoverable landmarks, with new brook, firefly, and moonwell scene elements. Added reduced-motion-aware environmental animation and mobile scene sizing. Corrected the reward economy: players earn one dew per completed whole minute, early returns receive only fully completed minutes, and incomplete pauses never grant a full reward. Added discovery-specific return feedback and Playwright coverage for early returns and five-minute reward scaling. Gameplay rules and product guardrails are documented in `docs/gameplay-loop.md`. Verification is running in GitHub Actions.
