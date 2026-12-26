@@ -97,3 +97,41 @@
 .world-scene[data-season="3"] .scene-sun{background:#f2e7c1;box-shadow:0 0 0 28px #f2e7c122,0 0 85px #f2e7c155}
 .world-scene[data-season="2"] .scene-fireflies i,.world-scene[data-season="3"] .scene-fireflies i{opacity:1;box-shadow:0 0 14px 5px #fff0a888}
 .world-scene[data-stage="2"] .scene-island,.world-scene[data-stage="3"] .scene-island,.world-scene[data-stage="4"] .scene-island{animation:world-arrive .8s ease-out}
+
+
+/* Playable island layer: landmark hotspots, gentle environmental motion and season art direction. */
+.explore-hint{font-size:10px;color:#849284;margin:0 0 11px;padding:0 2px}
+.scene-hotspot{position:absolute;z-index:9;width:30px;height:30px;border:1px solid #e8f0d9aa;border-radius:50%;background:#244f3d22;display:grid;place-items:center;padding:0;cursor:pointer;transition:background .2s,transform .2s,box-shadow .2s}
+.scene-hotspot span{width:7px;height:7px;border-radius:50%;background:#f5e9b6;box-shadow:0 0 0 4px #f5e9b633,0 1px 4px #244f3d55}
+.scene-hotspot:hover,.scene-hotspot[aria-pressed="true"]{background:#f5edc9cc;transform:scale(1.13);box-shadow:0 0 0 5px #f5edc955}
+.scene-hotspot:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.hotspot-fern{left:15%;top:29%}.hotspot-pond{left:43%;bottom:13%}.hotspot-lantern{left:49%;top:12%}.hotspot-meadow{right:8%;bottom:10%}.hotspot-brook{left:23%;bottom:8%}.hotspot-fireflies{right:17%;top:23%}.hotspot-moonwell{right:26%;bottom:22%}
+.world-scene[data-season="1"]{background:linear-gradient(180deg,#e8e8d1 0%,#f1e7c9 52%,#d9dfbd 100%)}
+.world-scene[data-season="1"] .scene-sun{background:#f4d99a;box-shadow:0 0 0 24px #f4d99a33,0 0 70px #efc879aa}
+.world-scene[data-season="2"]{background:linear-gradient(180deg,#e8d9b9 0%,#efdbb4 48%,#c8d5b0 100%)}
+.world-scene[data-season="2"] .scene-sun{background:#efc77e;box-shadow:0 0 0 26px #efc77e33,0 0 85px #e9b86cbb}
+.world-scene[data-season="3"]{background:linear-gradient(180deg,#b9cbd0 0%,#d2d9ce 52%,#a9c4b6 100%)}
+.world-scene[data-season="3"] .scene-sun{background:#e8e2c5;box-shadow:0 0 0 24px #e8e2c533,0 0 75px #d9e0d1aa}
+.world-scene[data-season="3"] .scene-island{background:linear-gradient(180deg,#648779 0%,#426b60 72%,#34594f 100%)}
+.world-scene.is-growing .scene-island{animation:island-arrive .75s cubic-bezier(.2,.8,.2,1) both}
+.world-scene.is-growing .scene-flower{animation:flower-bloom .65s ease-out both}
+.world-scene.is-growing .scene-pond,.world-scene.is-growing .scene-brook{animation:water-awake .8s ease-out both}
+@keyframes island-arrive{0%{transform:translateX(-50%) scale(.96);filter:brightness(.94)}55%{transform:translateX(-50%) scale(1.025);filter:brightness(1.08)}100%{transform:translateX(-50%) scale(1);filter:brightness(1)}}
+@keyframes flower-bloom{0%{scale:.2;opacity:0}70%{scale:1.25;opacity:1}100%{scale:1;opacity:1}}
+@keyframes water-awake{0%{scale:.7;opacity:.25}70%{scale:1.08;opacity:1}100%{scale:1;opacity:1}}
+.discovery-reveal{display:flex;align-items:center;gap:13px;text-align:left;background:#eaf1e5;border:1px solid #d7e5d2;border-radius:9px;padding:14px 16px;margin:0 0 16px}
+.reveal-icons{font-size:25px;white-space:nowrap}
+.discovery-reveal strong{font-size:11px;color:#3d6048}
+.discovery-reveal p{font-size:10px;line-height:1.5;color:#829181;margin:4px 0 0}
+@media(prefers-reduced-motion:no-preference){
+  .scene-cloud{animation:cloud-drift 28s ease-in-out infinite alternate}
+  .cloud-b{animation-duration:36s;animation-direction:alternate-reverse}
+  .scene-flower{transform-origin:bottom center;animation:flower-sway 5s ease-in-out infinite alternate}
+  .flower-two{animation-delay:-1.7s}.flower-three{animation-delay:-3s}
+  .scene-pond span{animation:water-glint 3.2s ease-in-out infinite alternate}
+  @keyframes cloud-drift{from{translate:-8px 0}to{translate:18px 0}}
+  @keyframes flower-sway{from{rotate:-4deg}to{rotate:5deg}}
+  @keyframes water-glint{from{translate:0 0;opacity:.45}to{translate:18px 0;opacity:1}}
+}
+@media(max-width:640px){.scene-hotspot{width:27px;height:27px}.explore-hint{font-size:9px}.discovery-reveal{padding:12px}.reveal-icons{font-size:21px}}
+@media(prefers-reduced-motion:reduce){.world-scene.is-growing .scene-island,.world-scene.is-growing .scene-flower,.world-scene.is-growing .scene-pond,.world-scene.is-growing .scene-brook{animation:none!important}}
