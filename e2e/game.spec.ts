@@ -64,6 +64,21 @@ test("a five-minute completed break grants five dew", async ({ page }) => {
   await expect(page.locator(".dew-pill strong")).toHaveText("5");
 });
 
+
+test("the island changes season as the player accumulates dew", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-12-26T12:00:00Z") });
+  await page.getByRole("button", { name: "Open settings" }).click();
+  await page.getByRole("button", { name: "5 min" }).click();
+  await page.getByRole("button", { name: /save preferences/i }).click();
+  for (let i = 0; i < 4; i += 1) {
+    await page.getByRole("button", { name: /take a quiet break/i }).click();
+    await page.clock.fastForward(300_000);
+    await page.getByRole("button", { name: /add to my world/i }).click();
+  }
+  await expect(page.locator(".world-scene")).toHaveAttribute("data-season", "1");
+  await expect(page.locator(".scene-label")).toContainText("Soft morning");
+});
+
 test("the break timer uses elapsed time rather than counting background ticks", async ({ page }) => {
   await page.clock.install({ time: new Date("2026-12-26T12:00:00Z") });
   await page.reload();
