@@ -151,3 +151,5 @@
 .toggle span{position:absolute;left:7px;top:14px;width:16px;height:16px;background:#fff;border-radius:50%;transition:transform .2s;z-index:1}
 .toggle.on span{transform:translateX(17px)}
 @media(max-width:640px){.scene-hotspot{width:44px;height:44px}.icon-button{width:44px;height:44px}}
+
+.discovery-emoji{display:grid;place-items:center;width:28px;height:28px;color:#62856a}.story-symbol{color:#62856a}.reveal-icons{display:flex;align-items:center;gap:6px;color:#62856a}
