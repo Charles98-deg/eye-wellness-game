@@ -30,7 +30,7 @@ Build a small restorative world by making room for real breaks away from the dis
 | Firefly Hollow | 25 |
 | The Moonwell | 35 |
 
-Each discovery changes the island composition. New landmarks add scene elements and a discovery toast. Cumulative dew also shifts the island through four visual seasons: First Light, Soft Morning, Golden Hour, and Blue Hour. Seasonal changes keep the world evolving after the first seven landmarks are found. The world is persistent and has no decay.
+Each discovery changes the island composition. On return, newly earned landmarks are previewed before the player adds dew to the world. Discovered landmarks can be explored from accessible map hotspots or the discovery list; both update the same place story. A short growth celebration marks the change. Cumulative dew also shifts the island through four distinct visual seasons: First Light, Soft Morning, Golden Hour, and Blue Hour. Gentle cloud, flower and water motion adds life without demanding attention. Reduced-motion preferences disable these effects. Seasonal changes keep the world evolving after the first seven landmarks are found. The world is persistent and has no decay.
 
 ## Product guardrails
 - No camera, gaze tracking, forced blinking, eye-movement exercises, or visual-acuity claims.
