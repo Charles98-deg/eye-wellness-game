@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** none
 - **Started:** 2026-12-26T12:27:04Z
-- **Last updated:** 2026-12-26T12:40:00Z
+- **Last updated:** 2026-12-26T12:40:30Z
 
 ## Partner evidence
 
@@ -38,3 +38,6 @@ Added Chromium end-to-end coverage for the core player journey: taking a break, 
 
 ### 2026-12-26 - working tree
 Fixed the strict Playwright locator found during the first browser run and moved the theme color to Next.js viewport metadata to remove a build warning (`e2e/game.spec.ts`, `src/app/layout.tsx`).
+
+### 2026-12-26 - working tree
+Verified the app in GitHub Actions: dependency installation, TypeScript checks, production build, and all three Chromium end-to-end tests passed (`.github/workflows/ci.yml`, `e2e/game.spec.ts`).
