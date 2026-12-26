@@ -16,7 +16,7 @@ test("a player can take a break, earn dew, and keep progress after reload", asyn
   await expect(page.locator(".dew-pill strong")).toHaveText("1");
   await page.reload();
   await expect(page.locator(".dew-pill strong")).toHaveText("1");
-  await expect(page.getByText("Fernlight Grove")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Fernlight Grove" })).toBeVisible();
 });
 
 test("a player can pause and resume a quiet break", async ({ page }) => {
