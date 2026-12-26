@@ -13,12 +13,12 @@
 - **Auth:** none
 - **AI models:** none
 - **Started:** 2026-12-26T12:27:04Z
-- **Last updated:** 2026-12-26T15:50:07Z
+- **Last updated:** 2026-12-26T15:52:30Z
 
 ## Partner evidence
 
 - **Convex:** anonymous player progress schema, indexed lookup, state query, and persistence mutation (`convex/schema.ts`, `convex/game.ts`)
-- **Sentry:** official Next.js SDK initialized for browser and Node.js runtime, request-error capture, and React error boundaries; optional DSN and source-map upload configuration are documented (`src/instrumentation-client.ts`, `src/sentry.server.config.ts`, `src/instrumentation.ts`, `src/app/error.tsx`, `src/app/global-error.tsx`, `next.config.ts`). Monitoring remains inactive until `NEXT_PUBLIC_SENTRY_DSN` is configured.
+- **Sentry:** official Next.js SDK initialized for browser and Node.js runtime, request-error capture, and React error boundaries; optional DSN and source-map upload configuration are documented (`src/instrumentation-client.ts`, `src/sentry.server.config.ts`, `src/instrumentation.ts`, `src/app/error.tsx`, `src/app/global-error.tsx`, `next.config.ts`). Monitoring remains inactive until `NEXT_PUBLIC_SENTRY_DSN` is configured. GitHub Actions passed TypeScript checks, the production build, and all three Chromium end-to-end tests (`.github/workflows/ci.yml`, `e2e/game.spec.ts`).
 
 ## Log
 
