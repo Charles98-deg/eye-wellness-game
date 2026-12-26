@@ -76,6 +76,7 @@ export default function Home() {
   const [reminderMinutes, setReminderMinutes] = useState(50);
   const [tab, setTab] = useState<"world" | "guide">("world");
   const [toast, setToast] = useState("");
+  const [selectedLandmark, setSelectedLandmark] = useState("fern");
 
   useEffect(() => {
     const local = readWorld();
@@ -256,11 +257,40 @@ export default function Home() {
       <section className="content-grid">
         <div className="world-panel">
           <div className="section-heading"><div><div className="eyebrow">THE ISLANDS</div><h2>Your world, so far</h2></div><span className="world-status" role="status"><span className="status-dot"/>{cloudConnected ? "Cloud connected" : cloudReady ? "Saved on this device" : "Syncing…"}</span></div>
-          <div className="island-card">
-            <div className="island-visual"><div className="island-sun"/><div className="mini-island"><span>🌳</span><span>🌱</span><span>🌾</span></div><div className="mini-water"/></div>
-            <div className="island-info"><div className="island-kicker">YOUR FIRST PLACE</div><h3>Fernlight Grove</h3><p>A small patch of quiet, ready for whatever comes next.</p><div className="progress-label"><span>Next discovery</span><strong>{next ? `${world.dew} / ${next.cost} dew` : "All places found"}</strong></div><div className="progress-track" role="progressbar" aria-label="Progress to the next island discovery" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)}><span style={{ width: `${progress}%` }}/></div><div className="next-discovery">{next ? <><span>{next.icon}</span><span>{next.name}</span><span className="discovery-cost">{next.cost - world.dew} dew to go</span></> : <><Sparkles size={14}/> Your world is complete. For now.</>}</div></div>
+          <div className="world-explorer">
+            <div className="world-scene" data-stage={world.discovered.length} aria-label="Your growing island world">
+              <div className="scene-sun"/><div className="scene-cloud cloud-a"/><div className="scene-cloud cloud-b"/>
+              <div className="scene-hill hill-back"/><div className="scene-hill hill-mid"/>
+              <div className="scene-island">
+                <div className="scene-path"/>
+                <div className="scene-tree tree-left"><i/><b/><span/></div>
+                <div className="scene-tree tree-center"><i/><b/><span/></div>
+                <div className="scene-tree tree-right"><i/><b/><span/></div>
+                <div className="scene-flower flower-one">✿</div><div className="scene-flower flower-two">✿</div><div className="scene-flower flower-three">✿</div>
+                {world.discovered.includes("pond") && <div className="scene-pond"><span/></div>}
+                {world.discovered.includes("lantern") && <div className="scene-lantern"><i/><b>✦</b></div>}
+                {world.discovered.includes("meadow") && <div className="scene-meadow"><i/><i/><i/><i/><i/></div>}
+              </div>
+              <div className="scene-water water-back"/><div className="scene-water water-front"/>
+              <div className="scene-spark spark-one">✧</div><div className="scene-spark spark-two">✦</div>
+              <div className="scene-label"><span>YOUR LITTLE WORLD</span><span>{world.discovered.length} / 4 places discovered</span></div>
+            </div>
+            <div className="world-explorer-bottom">
+              <div className="discovery-list" aria-label="Island discoveries">
+                {landmarks.map((item) => {
+                  const found = world.discovered.includes(item.id);
+                  return <button key={item.id} type="button" disabled={!found} aria-pressed={selectedLandmark === item.id} className={`discovery-tile ${found ? "is-found" : "is-locked"} ${selectedLandmark === item.id ? "is-selected" : ""}`} onClick={() => setSelectedLandmark(item.id)}>
+                    <span className="discovery-emoji">{item.icon}</span><span className="discovery-title">{item.name}</span><span className="discovery-status">{found ? "DISCOVERED" : `AT ${item.cost} DEW`}</span>
+                  </button>;
+                })}
+              </div>
+              <div className="landmark-story">
+                <div className="story-symbol">{landmarks.find((item) => item.id === selectedLandmark)?.icon ?? "🌿"}</div>
+                <div className="story-copy"><div className="island-kicker">A PLACE IN YOUR WORLD</div><h3>{landmarks.find((item) => item.id === selectedLandmark)?.name ?? "Fernlight Grove"}</h3><p>{landmarks.find((item) => item.id === selectedLandmark)?.detail ?? "A quiet canopy for new beginnings"}</p></div>
+                <div className="story-progress"><strong>{next ? `${world.dew} / ${next.cost}` : "4 / 4"}</strong><span>{next ? `dew to ${next.name}` : "all places found"}</span></div>
+              </div>
+            </div>
           </div>
-          <div className="landmark-row">{landmarks.map((item) => <div className={`landmark ${world.discovered.includes(item.id) ? "found" : "locked"}`} key={item.id}><span className="landmark-icon">{item.icon}</span><span className="landmark-name">{item.name}</span><span className="landmark-state">{world.discovered.includes(item.id) ? "DISCOVERED" : `${item.cost} DEW`}</span></div>)}</div>
         </div>
         <aside className="side-panel">
           <div className="section-heading"><div><div className="eyebrow">YOUR RHYTHM</div><h2>Little by little</h2></div><span className="rhythm-icon"><Wind size={17}/></span></div>
