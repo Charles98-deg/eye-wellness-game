@@ -189,3 +189,20 @@
 @keyframes visit-glow{from{opacity:.35;transform:translateY(4px)}to{opacity:1;transform:translateY(-5px)}}
 @media(max-width:640px){.visit-backdrop{padding:10px;align-items:center}.visit-modal{border-radius:13px;max-height:94dvh}.visit-landscape{height:190px}.visit-feature{width:86px;height:86px;bottom:35px}.visit-content{padding:23px 20px 22px}.visit-story{font-size:12px}.visit-atmosphere{font-size:16px}.visit-invitation{margin:17px 0;padding:13px}.visit-button{flex:1}}
 @media(prefers-reduced-motion:reduce){.visit-glow{animation:none}}
+
+
+/* Long-form world progression: earned keepsakes remain visible after all seven landmarks. */
+.scene-chimes{position:absolute;z-index:8;left:31%;top:12%;width:72px;height:55px;display:flex;justify-content:space-around;align-items:flex-start;pointer-events:none}
+.scene-chimes:before{content:"";position:absolute;left:5px;right:5px;top:3px;border-top:2px solid #e9e3c1}
+.scene-chimes i{position:relative;width:2px;height:37px;background:#d9d0a8;transform-origin:top;animation:chime-sway 3.4s ease-in-out infinite alternate}
+.scene-chimes i:after{content:"";position:absolute;bottom:-4px;left:-4px;width:10px;height:10px;border-radius:50%;background:#f3e6b4;box-shadow:0 0 9px #f3e6b488}
+.scene-chimes i:nth-child(2){height:46px;animation-delay:-1.2s}.scene-chimes i:nth-child(3){height:30px;animation-delay:-2s}
+.scene-sky-garden{position:absolute;z-index:6;right:30%;top:19%;width:70px;height:35px;border-radius:50%;background:#8eae83;border:2px solid #d6e3bd;box-shadow:0 5px 0 #62836b}
+.scene-sky-garden i{position:absolute;bottom:13px;width:17px;height:17px;border-radius:50%;background:#3d7554}.scene-sky-garden i:nth-child(1){left:8px}.scene-sky-garden i:nth-child(2){left:26px;bottom:17px}.scene-sky-garden i:nth-child(3){right:7px}
+.scene-aurora{position:absolute;z-index:1;left:-10%;top:6%;width:120%;height:125px;border-radius:50%;background:linear-gradient(110deg,transparent 15%,#c2d7b866 35%,#e2d5a366 55%,#9ec5b177 75%,transparent 90%);filter:blur(13px);pointer-events:none;animation:aurora-drift 12s ease-in-out infinite alternate}
+.scene-star-bridge{position:absolute;z-index:7;left:24%;right:22%;bottom:19px;height:26px;border-top:3px solid #f0e4b4;border-radius:50%;filter:drop-shadow(0 0 6px #fff0b2);pointer-events:none}
+.scene-star-bridge i{position:absolute;top:-9px;width:6px;height:6px;border-radius:50%;background:#fff1b7;box-shadow:0 0 10px 3px #fff0b277}.scene-star-bridge i:nth-child(1){left:8%}.scene-star-bridge i:nth-child(2){left:36%}.scene-star-bridge i:nth-child(3){left:65%}.scene-star-bridge i:nth-child(4){right:5%}
+@keyframes chime-sway{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+@keyframes aurora-drift{from{transform:translateX(-3%) rotate(-3deg);opacity:.55}to{transform:translateX(3%) rotate(3deg);opacity:1}}
+@media(max-width:640px){.scene-chimes{left:27%;top:9%;scale:.8}.scene-sky-garden{right:25%;top:17%;scale:.82}.scene-aurora{height:95px}.scene-star-bridge{left:17%;right:17%;bottom:16px}}
+@media(prefers-reduced-motion:reduce){.scene-chimes i,.scene-aurora{animation:none}}
