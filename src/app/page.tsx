@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ConvexReactClient } from "convex/react";
+import { api } from "../../convex/_generated/api";
 import { ArrowDownRight, ArrowUpRight, AudioLines, Check, ChevronRight, CircleHelp, Compass, Droplets, Flower2, Leaf, Pause, Play, Settings2, Sparkles, Sun, Volume2, VolumeX, Wind, X } from "lucide-react";
 
 type SessionLength = 1 | 2 | 5;
@@ -31,6 +33,9 @@ function formatTime(seconds: number) {
 export default function Home() {
   const [world, setWorld] = useState<WorldState>(freshWorld);
   const [ready, setReady] = useState(false);
+  const [cloudReady, setCloudReady] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const convexRef = useRef<ConvexReactClient | null>(null);
   const [length, setLength] = useState<SessionLength>(1);
   const [remaining, setRemaining] = useState(60);
   const [active, setActive] = useState(false);
@@ -42,12 +47,36 @@ export default function Home() {
   const [tab, setTab] = useState<"world" | "guide">("world");
   const [toast, setToast] = useState("");
 
-  useEffect(() => { setWorld(readWorld()); setReady(true); }, []);
-  useEffect(() => { if (ready) localStorage.setItem(STORAGE_KEY, JSON.stringify(world)); }, [world, ready]);
+  useEffect(() => {
+    const local = readWorld();
+    setWorld(local);
+    setReady(true);
+    const url = process.env.NEXT_PUBLIC_CONVEX_URL;
+    if (!url) { setCloudReady(true); return; }
+    const client = new ConvexReactClient(url);
+    convexRef.current = client;
+    client.query(api.game.getState, { playerId: local.playerId })
+      .then((remote) => {
+        if (remote) setWorld({ ...local, ...remote, playerId: local.playerId });
+      })
+      .catch(() => setToast("Cloud sync is unavailable; your progress is saved on this device."))
+      .finally(() => setCloudReady(true));
+    return () => { client.close(); convexRef.current = null; };
+  }, []);
+  useEffect(() => {
+    if (!ready) return;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(world));
+    if (cloudReady && convexRef.current) {
+      convexRef.current.mutation(api.game.saveState, {
+        playerId: world.playerId, dew: world.dew, sessions: world.sessions,
+        days: world.days, lastDay: world.lastDay, discovered: world.discovered,
+      }).catch(() => setToast("Cloud sync paused. Your progress remains on this device."));
+    }
+  }, [world, ready, cloudReady]);
   useEffect(() => {
     if (!active) return;
     const id = window.setInterval(() => setRemaining((n) => {
-      if (n <= 1) { window.clearTimeout(id); setActive(false); setComplete(true); return 0; }
+      if (n <= 1) { window.clearTimeout(id); setActive(false); setPaused(false); setComplete(true); return 0; }
       return n - 1;
     }), 1000);
     return () => window.clearInterval(id);
@@ -63,7 +92,7 @@ export default function Home() {
   const progress = next ? Math.min(100, (world.dew / next.cost) * 100) : 100;
 
   const startSession = useCallback(() => {
-    setRemaining(length * 60); setComplete(false); setActive(true); setToast("Your quiet minute starts now.");
+    setRemaining(length * 60); setComplete(false); setPaused(false); setActive(true); setToast("Your quiet minute starts now.");
   }, [length]);
   const finishSession = useCallback(() => {
     setWorld((current) => {
@@ -76,7 +105,7 @@ export default function Home() {
     });
     setComplete(false); setActive(false); setToast(`+${length} dew collected. Your world is growing.`);
   }, [length]);
-  const cancelSession = () => { setActive(false); setComplete(false); setRemaining(length * 60); };
+  const cancelSession = () => { setActive(false); setPaused(false); setComplete(false); setRemaining(length * 60); };
 
   if (!ready) return <main className="loading"><span className="brand-mark">✳</span><p>Waking the world…</p></main>;
 
@@ -131,7 +160,7 @@ export default function Home() {
 
       <footer className="footer"><span>✳ THE RESTING WORLD</span><span>GROW A LITTLE. LOOK AWAY.</span><span>MADE FOR MOMENTS BETWEEN MOMENTS.</span></footer>
 
-      {active && <div className="session-overlay"><div className="session-card"><button className="close-session" onClick={cancelSession} aria-label="End break"><X size={18}/></button><div className="session-orbit"><div className="orbit-ring"/><span className="orbit-flower">✳</span><span className="orbit-leaf">✦</span></div><div className="eyebrow">A MOMENT FOR YOURSELF</div><h2>Look away.<br/><em>We'll be here.</em></h2><p>Find something comfortably far away. Let your shoulders soften. There's nothing to watch here.</p><div className="timer">{formatTime(remaining)}</div><div className="timer-caption">YOUR QUIET MOMENT</div><div className="session-controls"><button className="primary-button" onClick={() => setActive(false)}><Pause size={16}/> Pause</button><button className="finish-button" onClick={() => { setActive(false); setComplete(true); }}>I'm back</button></div><span className="session-footnote">You can return whenever you're ready.</span></div></div>}
+      {(active || paused) && <div className="session-overlay"><div className="session-card"><button className="close-session" onClick={cancelSession} aria-label="End break"><X size={18}/></button><div className="session-orbit"><div className="orbit-ring"/><span className="orbit-flower">✳</span><span className="orbit-leaf">✦</span></div><div className="eyebrow">A MOMENT FOR YOURSELF</div><h2>Look away.<br/><em>We'll be here.</em></h2><p>Find something comfortably far away. Let your shoulders soften. There's nothing to watch here.</p><div className="timer">{formatTime(remaining)}</div><div className="timer-caption">YOUR QUIET MOMENT</div><div className="session-controls"><button className="primary-button" onClick={() => { setPaused(!paused); setActive(paused); }}><Play size={16}/> {paused ? "Resume" : "Pause"}</button><button className="finish-button" onClick={() => { setActive(false); setPaused(false); setComplete(true); }}>I'm back</button></div><span className="session-footnote">You can return whenever you're ready.</span></div></div>}
 
       {complete && <div className="session-overlay"><div className="session-card completion-card"><button className="close-session" onClick={() => setComplete(false)} aria-label="Close"><X size={18}/></button><div className="completion-symbol">✳</div><div className="eyebrow">WELCOME BACK</div><h2>A little space.<br/><em>A little more life.</em></h2><p>Would you like to add this moment to your world?</p><div className="reward-preview"><span>💧</span><strong>+{length} dew</strong><span>for your island</span></div><button className="primary-button full-button" onClick={finishSession}><Check size={17}/> Add to my world</button><button className="quiet-button" onClick={() => setComplete(false)}>Maybe later</button></div></div>}
 
