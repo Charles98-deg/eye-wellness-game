@@ -11,7 +11,7 @@ A gentle world-building game that rewards screen-break habits. The world grows w
 
 ## Current experience
 
-- A restorative island world with discoverable landmarks.
+- A restorative island world with seven discoverable landmarks, each with its own explorable place scene, short story and gentle off-screen invitation.
 - One-, two-, and five-minute break sessions with pause/resume and early completion.
 - Dew rewards and gentle progression.
 - Local-first anonymous progress storage.
