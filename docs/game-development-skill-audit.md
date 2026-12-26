@@ -55,7 +55,8 @@ The current target is a mobile-first browser game built with Next.js 15, React 1
 
 ## Changes in this iteration
 
-- Added accessible, keyboard-focusable, 44 px touch-target island hotspots for discovered landmarks. Selecting a map hotspot and selecting its discovery tile both update the same place story.
+- Added accessible, keyboard-focusable, 44 px touch-target island hotspots for discovered landmarks. Selecting a map hotspot or discovery tile now enters a dedicated place scene with unique atmosphere, story and an optional off-screen invitation; returning to the island never costs dew.
+- Added responsive destination art treatments for all seven landmarks, with distinct palettes and reduced-motion-safe ambient effects.
 - Added a return reveal that previews newly earned landmarks before the player commits dew to the world.
 - Added a short island-growth celebration and restrained motion for clouds, flowers and water; reduced-motion preferences disable the added effects.
 - Replaced platform-dependent landmark emoji with one consistent vector icon family for discoveries and reward previews.
@@ -65,6 +66,6 @@ The current target is a mobile-first browser game built with Next.js 15, React 1
 
 ## Validation
 
-The new Playwright coverage checks that a new landmark is previewed before collection and that discovered places can be explored directly from the island. Existing tests continue to cover reward calculation, progression, timer behavior, persistence and narrow mobile layout.
+The Playwright coverage checks that a new landmark is previewed before collection, that discovered places can be explored directly from the island, and that a place visit presents its own scene/story and returns cleanly to the island. Existing tests continue to cover reward calculation, progression, timer behavior, persistence and narrow mobile layout.
 
 A green CI run verifies the browser suite and build. It does not by itself verify a production Convex deployment, real multi-device synchronization or physical-device GPU performance; those remain explicit live checks.
