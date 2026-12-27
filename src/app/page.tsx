@@ -117,6 +117,7 @@ function formatTime(seconds: number) {
 
 interface StoredSession {
   kind: "running" | "paused" | "complete";
+  sessionKey?: string;
   plannedMin: SessionLength;
   deadline?: number;
   accumulatedMs?: number;
@@ -201,7 +202,7 @@ export default function Home() {
     setPlannedMin(planned);
     setPhase("complete");
     sessionRef.current = { plannedMin: planned, deadline: null, accumulatedMs: planned * 60000, resumedAt: null };
-    persistSession(total > 0 ? { kind: "complete", plannedMin: planned, reward: total } : null);
+    persistSession(total > 0 ? { kind: "complete", plannedMin: planned, reward: total, sessionKey: serverSessionKeyRef.current ?? undefined } : null);
   }, [persistPending, persistSession]);
 
   // ---- load: local world, restored session, then monotonic cloud merge ----
@@ -215,6 +216,7 @@ export default function Home() {
 
     let restoredPending = readPending();
     const stored = readStoredSession();
+    if (stored?.sessionKey) { serverSessionKeyRef.current = stored.sessionKey; }
     if (stored?.kind === "complete" && stored.reward && stored.reward > 0) {
       restoredPending = Math.max(restoredPending, Math.floor(stored.reward));
       setPlannedMin(stored.plannedMin);
@@ -233,7 +235,7 @@ export default function Home() {
         sessionCompletedRef.current = true;
         restoredPending += stored.plannedMin;
         setPlannedMin(stored.plannedMin);
-        persistSession({ kind: "complete", plannedMin: stored.plannedMin, reward: restoredPending });
+        persistSession({ kind: "complete", plannedMin: stored.plannedMin, reward: restoredPending, sessionKey: stored.sessionKey });
       } else {
         sessionCompletedRef.current = false;
         sessionRef.current = { plannedMin: stored.plannedMin, deadline: stored.deadline, accumulatedMs: accumulated, resumedAt: stored.deadline - (stored.plannedMin * 60000 - accumulated) };
@@ -259,8 +261,14 @@ export default function Home() {
     convexRef.current = client;
     let cancelled = false;
     client.query(api.game.getState, { playerId: local.playerId })
-      .then((remote) => {
+      .then(async (remote) => {
         if (cancelled) return;
+        if (stored?.sessionKey) serverSessionReadyRef.current = true;
+        const pendingCloud = await client.query(api.game.getPendingRewards, { playerId: local.playerId });
+        if (!cancelled && pendingCloud.length > 0) {
+          const cloudPending = pendingCloud.reduce((sum: number, item: { awardedDew: number }) => sum + item.awardedDew, 0);
+          if (cloudPending > restoredPending) { pendingRef.current = cloudPending; setPendingReward(cloudPending); persistPending(cloudPending); }
+        }
         if (remote) {
           const valid = new Set(landmarks.map((item) => item.id));
           const remoteDiscovered = Array.isArray(remote.discovered) ? remote.discovered.filter((id: string) => valid.has(id as LandmarkId)) : [];
@@ -305,7 +313,13 @@ export default function Home() {
       if (left <= 0) {
         remainingRef.current = 0;
         setRemainingSec(0);
-        completeWithReward(s.plannedMin, s.plannedMin);
+        if (serverSessionReadyRef.current && serverSessionKeyRef.current && convexRef.current && !serverOperationRef.current) {
+          serverOperationRef.current = true;
+          void convexRef.current.mutation(api.game.completeBreak, { playerId: world.playerId, sessionKey: serverSessionKeyRef.current })
+            .then((completed) => completeWithReward(completed.awardedDew, s.plannedMin))
+            .catch(() => setToast("The cloud couldn’t verify completion yet. Your reward is still safe; retry when connected."))
+            .finally(() => { serverOperationRef.current = false; });
+        } else if (!serverSessionReadyRef.current) completeWithReward(s.plannedMin, s.plannedMin);
       } else {
         // Clamp against wall-clock jumps backwards (device clock changes, tab suspension weirdness).
         const seconds = Math.min(s.plannedMin * 60, Math.ceil(left / 1000));
@@ -322,7 +336,7 @@ export default function Home() {
       window.removeEventListener("focus", tick);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, [phase, completeWithReward]);
+  }, [phase, completeWithReward, world.playerId]);
 
   useEffect(() => {
     if (!toast) return;
@@ -391,7 +405,7 @@ export default function Home() {
     setEarnedThisBreak(0);
     setPhase("running");
     // Any dew still waiting from an earlier break stays safely pending.
-    persistSession({ kind: "running", plannedMin: planned, deadline: now + planned * 60000, accumulatedMs: 0 });
+    persistSession({ kind: "running", plannedMin: planned, deadline: now + planned * 60000, accumulatedMs: 0, sessionKey });
     setToast("Your quiet moment starts now. Look away — we'll be here.");
   }, [length, persistSession]);
 
@@ -417,7 +431,7 @@ export default function Home() {
     sessionRef.current = { ...s, deadline: null, accumulatedMs: accumulated, resumedAt: null };
     setRemainingSec(displayLeftSec);
     setPhase("paused");
-    persistSession({ kind: "paused", plannedMin: s.plannedMin, accumulatedMs: accumulated });
+    persistSession({ kind: "paused", plannedMin: s.plannedMin, accumulatedMs: accumulated, sessionKey: serverSessionKeyRef.current ?? undefined });
   }, [persistSession, world.playerId]);
 
   const resumeSession = useCallback(async () => {
@@ -434,7 +448,7 @@ export default function Home() {
     if (leftMs <= 0) { completeWithReward(s.plannedMin, s.plannedMin); return; }
     sessionRef.current = { ...s, deadline: now + leftMs, resumedAt: now };
     setPhase("running");
-    persistSession({ kind: "running", plannedMin: s.plannedMin, deadline: now + leftMs, accumulatedMs: s.accumulatedMs });
+    persistSession({ kind: "running", plannedMin: s.plannedMin, deadline: now + leftMs, accumulatedMs: s.accumulatedMs, sessionKey: serverSessionKeyRef.current ?? undefined });
   }, [completeWithReward, persistSession, world.playerId]);
 
   const returnEarly = useCallback(async () => {
