@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { ConvexReactClient } from "convex/react";
+import * as Sentry from "@sentry/nextjs";
+import { classifyConvexError, type ConvexSyncOp } from "../lib/convexSyncClassifier";
 import { api } from "../../convex/_generated/api";
 import {
   ArrowUpRight, Check, ChevronRight, Droplet, Droplets, Flower2, Home as HomeIcon, Lamp, Leaf,
@@ -66,6 +68,18 @@ const freshWorld = (): WorldState => ({
   dew: 0, sessions: 0, days: 0, lastDay: "", discovered: ["fern"],
   playerId: globalThis.crypto?.randomUUID?.() ?? (Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 6)),
 });
+
+function reportConvexFailure(error: unknown, op: ConvexSyncOp, phase: SessionPhase, dew: number) {
+  const online = typeof navigator === "undefined" || navigator.onLine;
+  if (classifyConvexError(error, online) !== "application") return;
+  Sentry.withScope((scope) => {
+    scope.setTag("sync.op", op);
+    scope.setTag("app.phase", phase);
+    scope.setTag("world.season", String(seasonIndexFor(dew)));
+    scope.setLevel("error");
+    Sentry.captureException(error);
+  });
+}
 
 const clampCount = (value: unknown, fallback: number) =>
   typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.min(100000, Math.floor(value))) : fallback;
@@ -280,7 +294,7 @@ export default function Home() {
           try {
             await client.mutation(api.game.completeBreak, { playerId: local.playerId, sessionKey: stored.sessionKey });
             sessionCompletedRef.current = true;
-          } catch { setToast("Your completed break is waiting for cloud verification. Please reconnect to collect it."); }
+          } catch (error) { reportConvexFailure(error, "completeBreak", phase, local.dew); setToast("Your completed break is waiting for cloud verification. Please reconnect to collect it."); }
         }
         const pendingCloud = await client.query(api.game.getPendingRewards, { playerId: local.playerId });
         if (!cancelled && pendingCloud.length > 0) {
@@ -305,7 +319,7 @@ export default function Home() {
         });
         setCloudConnected(true);
       })
-      .catch(() => { if (!cancelled) setToast("Cloud sync is unavailable; your progress is saved on this device."); })
+      .catch((error) => { if (!cancelled) { reportConvexFailure(error, "getState", "idle", local.dew); setToast("Cloud sync is unavailable; your progress is saved on this device."); } })
       .finally(() => { if (!cancelled) setCloudReady(true); });
     return () => { cancelled = true; client.close(); if (convexRef.current === client) convexRef.current = null; };
   }, [persistPending, persistSession]);
@@ -335,7 +349,7 @@ export default function Home() {
           serverOperationRef.current = true;
           void convexRef.current.mutation(api.game.completeBreak, { playerId: world.playerId, sessionKey: serverSessionKeyRef.current })
             .then((completed) => completeWithReward(completed.awardedDew, s.plannedMin))
-            .catch(() => setToast("The cloud couldn’t verify completion yet. Your reward is still safe; retry when connected."))
+            .catch((error) => { reportConvexFailure(error, "completeBreak", "running", world.dew); setToast("The cloud couldn’t verify completion yet. Your reward is still safe; retry when connected."); })
             .finally(() => { serverOperationRef.current = false; });
         } else if (!serverSessionReadyRef.current) completeWithReward(s.plannedMin, s.plannedMin);
       } else {
@@ -411,7 +425,7 @@ export default function Home() {
     if (cloudConnected && convexRef.current) {
       serverOperationRef.current = true;
       try { await convexRef.current.mutation(api.game.startBreak, { playerId: world.playerId, sessionKey, plannedMin: planned }); serverSessionReadyRef.current = true; }
-      catch { serverSessionKeyRef.current = null; setToast("Couldn’t start a cloud-verified break. Please try again."); serverOperationRef.current = false; return; }
+      catch (error) { reportConvexFailure(error, "startBreak", phase, world.dew); serverSessionKeyRef.current = null; setToast("Couldn’t start a cloud-verified break. Please try again."); serverOperationRef.current = false; return; }
       finally { serverOperationRef.current = false; }
     }
     sessionCompletedRef.current = false;
@@ -439,7 +453,7 @@ export default function Home() {
     if (serverSessionReadyRef.current && serverSessionKeyRef.current && convexRef.current) {
       serverOperationRef.current = true;
       try { await convexRef.current.mutation(api.game.pauseBreak, { playerId: world.playerId, sessionKey: serverSessionKeyRef.current }); }
-      catch { setToast("Couldn’t confirm this pause with the cloud. Please retry."); return; }
+      catch (error) { reportConvexFailure(error, "pauseBreak", phase, world.dew); setToast("Couldn’t confirm this pause with the cloud. Please retry."); return; }
       finally { serverOperationRef.current = false; }
     }
     // Freeze the displayed second. Snapping accumulated time to whole seconds
@@ -459,14 +473,14 @@ export default function Home() {
     if (serverSessionReadyRef.current && serverSessionKeyRef.current && convexRef.current) {
       serverOperationRef.current = true;
       try { await convexRef.current.mutation(api.game.resumeBreak, { playerId: world.playerId, sessionKey: serverSessionKeyRef.current }); }
-      catch { setToast("Couldn’t resume the cloud-verified break. Please retry."); return; }
+      catch (error) { reportConvexFailure(error, "resumeBreak", phase, world.dew); setToast("Couldn’t resume the cloud-verified break. Please retry."); return; }
       finally { serverOperationRef.current = false; }
     }
     const leftMs = Math.max(0, s.plannedMin * 60000 - s.accumulatedMs);
     if (leftMs <= 0) {
       if (serverSessionReadyRef.current && serverSessionKeyRef.current && convexRef.current) {
         try { const completed = await convexRef.current.mutation(api.game.completeBreak, { playerId: world.playerId, sessionKey: serverSessionKeyRef.current }); completeWithReward(completed.awardedDew, s.plannedMin); }
-        catch { setToast("The cloud couldn’t verify completion yet. Your reward is still safe."); }
+        catch (error) { reportConvexFailure(error, "completeBreak", phase, world.dew); setToast("The cloud couldn’t verify completion yet. Your reward is still safe."); }
       } else completeWithReward(s.plannedMin, s.plannedMin);
       return;
     }
@@ -481,7 +495,7 @@ export default function Home() {
     if (serverSessionReadyRef.current && serverSessionKeyRef.current && convexRef.current) {
       serverOperationRef.current = true;
       try { const completed = await convexRef.current.mutation(api.game.completeBreak, { playerId: world.playerId, sessionKey: serverSessionKeyRef.current }); completeWithReward(completed.awardedDew, s.plannedMin); }
-      catch { setToast("The cloud couldn’t verify this break yet. Your reward has not been added."); }
+      catch (error) { reportConvexFailure(error, "completeBreak", phase, world.dew); setToast("The cloud couldn’t verify this break yet. Your reward has not been added."); }
       finally { serverOperationRef.current = false; }
       return;
     }
@@ -493,7 +507,7 @@ export default function Home() {
     sessionCompletedRef.current = true;
     if (serverSessionReadyRef.current && serverSessionKeyRef.current && convexRef.current) {
       try { await convexRef.current.mutation(api.game.cancelBreak, { playerId: world.playerId, sessionKey: serverSessionKeyRef.current }); }
-      catch { setToast("Couldn’t confirm cancellation with the cloud. Please retry."); return; }
+      catch (error) { reportConvexFailure(error, "cancelBreak", phase, world.dew); setToast("Couldn’t confirm cancellation with the cloud. Please retry."); return; }
     }
     serverSessionKeyRef.current = null;
     serverSessionReadyRef.current = false;
@@ -538,7 +552,7 @@ export default function Home() {
           }
           if (latest) creditedWorld = { ...world, dew: latest.world.dew, sessions: latest.world.sessions, days: latest.world.days, lastDay: latest.world.lastDay, discovered: latest.world.discovered, playerId: world.playerId };
         }
-      } catch { claimedRef.current = false; setToast("Your reward is still waiting. Cloud claim failed; please retry."); return; }
+      } catch (error) { reportConvexFailure(error, "claimReward", phase, world.dew); claimedRef.current = false; setToast("Your reward is still waiting. Cloud claim failed; please retry."); return; }
     }
     const previousDew = world.dew;
     const newPlaces = landmarksCrossed(previousDew, (creditedWorld ?? { ...world, dew: world.dew + reward }).dew);
