@@ -4,11 +4,11 @@
 Build a small restorative world by making room for real breaks away from the display. The game is a habit companion, not an eye treatment or a test of visual performance.
 
 ## Core loop
-1. Choose a 1, 2, or 5-minute quiet break.
+1. Choose a 1, 2, or 5-minute quiet break (on the opening screen or in settings).
 2. The break screen removes the island/dashboard as a visual distraction and invites the player to look comfortably away from the device.
-3. The timer uses a wall-clock deadline and reconciles when the tab regains focus.
-4. On return, the player sees the reward earned from completed whole minutes.
-5. The player adds earned dew to the world.
+3. The timer uses a wall-clock deadline and reconciles when the tab regains focus. The session is persisted locally, so a reload mid-break restores the same deadline; a break that finished while the player was away waits as uncollected dew.
+4. On return, the return ritual shows the dew earned from completed whole minutes and previews any places or keepsakes it will wake, including what will change on the island.
+5. The player adds earned dew to the world — immediately, or later from the waiting-dew banner. Collection is claim-once; refreshing never duplicates a reward.
 6. Reaching landmark thresholds changes the island scene and reveals new places.
 7. The player can return later; there are no streak penalties or lost-world mechanics.
 
@@ -30,7 +30,9 @@ Build a small restorative world by making room for real breaks away from the dis
 | Firefly Hollow | 25 |
 | The Moonwell | 35 |
 
-Each discovery changes the island composition. On return, newly earned landmarks are previewed before the player adds dew to the world. Discovered landmarks can be entered from accessible map hotspots, the discovery list, or the selected-place card. Each destination opens a dedicated mobile-friendly scene with its own atmosphere, place story and optional off-screen invitation. Returning from a place takes the player back to the island without spending dew or creating a pressure-based task. A short growth celebration marks the change. Cumulative dew also shifts the island through four distinct visual seasons: First Light, Soft Morning, Golden Hour, and Blue Hour. Gentle cloud, flower and water motion adds life without demanding attention. Reduced-motion preferences disable these effects. Seasonal changes keep the world evolving after the first seven landmarks are found. The world is persistent and has no decay.
+Each discovery changes the island composition. Undiscovered places are drawn in a sleeping form on the island (dry basin, unlit lanterns, dry brook channel, broken moonwell arch, dark hollow) and bloom when discovered. Locked hotspots and tiles open a dialog that names the dew required, how many quiet minutes remain, and what will change when the place wakes. On return, newly earned landmarks are previewed — with their island change described — before the player adds dew to the world. Discovered landmarks can be entered from accessible map hotspots, the discovery list, or the selected-place card. Each destination opens a dedicated illustrated scene (its own composition, palette and ambient motion) with its story, a "since you discovered it" note, three tappable details to notice, and an optional off-screen invitation. Returning from a place takes the player back to the island without spending dew or creating a pressure-based task. A short growth celebration marks the change.
+
+After the seven places, four keepsakes keep the island growing: The Wind Chimes (45 dew), The Sky Garden (60), The Aurora Canopy (80) and The Star Bridge (100). They are listed in the Keepsakes section with their cost and effect before they are earned. Cumulative dew also shifts the island through four distinct visual seasons: First Light, Soft Morning, Golden Hour, and Blue Hour. Gentle cloud, flower and water motion adds life without demanding attention. Reduced-motion preferences disable these effects. The world is persistent and has no decay.
 
 ## Product guardrails
 - No camera, gaze tracking, forced blinking, eye-movement exercises, or visual-acuity claims.
@@ -40,4 +42,4 @@ Each discovery changes the island composition. On return, newly earned landmarks
 - The experience should work on narrow mobile screens without horizontal overflow.
 
 ## Release verification
-The Playwright suite covers completed rewards, early returns, 5-minute reward scaling, persistence, pause/resume, timer reconciliation, settings persistence, malformed local state, and mobile layout. CI must pass before calling this release-ready.
+The Playwright suite covers completed rewards, early returns, 2- and 5-minute reward scaling, choosing break length on the opening screen, persistence, session restore after reload, claim-later pending dew, pause/resume, timer reconciliation, settings persistence, malformed local state, locked-place dialogs, place detail noticing, all seven place scenes, keepsakes, mobile navigation and narrow mobile layout. CI must pass before calling this release-ready.

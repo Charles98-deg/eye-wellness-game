@@ -61,6 +61,12 @@ The GitHub Actions workflow runs npm dependency auditing, ESLint, TypeScript che
 
 The Resting World is a single-player, mobile-first island-building game. Players take a quiet break away from the display, return to earn dew for completed whole minutes, and grow a small illustrated island. Discovered places can be explored directly from the island or from the discovery list. New landmarks are previewed before dew is added to the world. The island changes through four visual seasons as cumulative progress grows.
 
-Progress is stored locally and can sync to Convex when the deployment URL is configured. Cloud saves retain cumulative progress and discovered landmarks. The game has no punitive streaks, camera tracking, forced eye exercises or medical-treatment claims.
+The island is a hand-drawn SVG world: a floating island with a central Lantern Tree, Stillwater Pool and waterfall, a winding brook with a little bridge, a flowering meadow, a firefly hollow and a moonwell arch. Undiscovered places appear in their sleeping form (a dry basin, unlit lanterns, a broken arch) and bloom into their discovered form when their dew threshold is reached. Each of the seven places opens its own illustrated scene with three details the player can notice up close, its story, what changed when it was discovered, and a small off-screen invitation. Locked places explain exactly what they need. Four keepsakes (Wind Chimes at 45 dew, Sky Garden at 60, Aurora Canopy at 80, Star Bridge at 100) keep the island growing after all seven places are found.
+
+Breaks can be 1, 2 or 5 minutes, chosen on the opening screen. The timer runs on a wall-clock deadline, survives tab suspension and page reloads (a finished break waits for collection instead of being lost), and can be paused without losing elapsed time. Earned dew can be collected later from a waiting banner; it can never be collected twice. On mobile, a bottom navigation bar keeps the island, discoveries, break action, keepsakes and settings one tap away.
+
+Progress is stored locally and can sync to Convex when the deployment URL is configured. Cloud saves retain cumulative progress and discovered landmarks and never overwrite newer local progress. The game has no punitive streaks, camera tracking, forced eye exercises or medical-treatment claims.
+
+Screenshots of the current build live in [docs/screenshots](docs/screenshots): desktop island and blue-hour season, mobile opening, a place visit, a locked place, the break screen and the return ritual.
 
 See [the gameplay contract](docs/gameplay-loop.md) and [game-development skill audit](docs/game-development-skill-audit.md) for mechanics, design constraints, skill references and release limitations.

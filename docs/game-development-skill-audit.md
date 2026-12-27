@@ -64,6 +64,17 @@ The current target is a mobile-first browser game built with Next.js 15, React 1
 - Changed local/cloud reconciliation to retain the highest known cumulative counters and the union of valid discoveries rather than blindly replacing local progress with a remote snapshot.
 - Expanded Convex's allowlist to all seven landmarks and made cloud saves monotonic so a stale snapshot cannot remove discoveries or reduce cumulative counters.
 
+## Changes in the master-build iteration
+
+- Rebuilt the island as a single coherent SVG geography (920×560 viewBox): Fernlight Grove west, Stillwater Pool with waterfall, central Lantern Tree, winding Mosslight Brook with bridge, Cloudflower Meadow east, Firefly Hollow, and the Moonwell arch. Undiscovered places render in a sleeping form (dry basin/channel, unlit lanterns, broken arch, dark hollow) and bloom on discovery, so progression is visible geography rather than a counter (`create-game-assets`, `game-visuals`).
+- Replaced the generic visit modal art with seven bespoke SVG place scenes, each with its own composition, palette, ambient animation, story, "since you discovered it" change note, and three labelled details the player can notice (`game-visuals`, `game-feel`). No click-to-collect mechanics were added.
+- Made locked places informative instead of inert: locked hotspots/tiles open a dialog with the dew cost, remaining quiet minutes and the exact island change (`game-ui-ux`).
+- Integrated the four keepsakes into a Keepsakes section describing cost and effect before earning, with matching island visuals (chimes, sky garden, aurora, star bridge) (`game-loop`).
+- Break length is now choosable on the opening screen (1/2/5 minutes), not only in settings. Sessions are persisted with their wall-clock deadline: reloads restore a running or paused break, a break finished while away is stored as claimable dew, and "maybe later" leaves dew in a waiting banner. Collection is guarded claim-once. Pause freezes the displayed second and snaps accumulated time to whole seconds, which leaves whole-minute reward accounting exact. The tick clamps against backward wall-clock jumps (`save-systems`, `game-loop`).
+- Mobile-first shell: hero copy and island are the first screen, a fixed bottom navigation (Island / Discoveries / Break / Keepsakes / Settings) respects safe areas, sheets gain bottom padding so they clear the nav, and all targets are at least 44px while hotspot visuals stay small over the artwork (`game-ui-ux`, UI UX Pro Max).
+- Performance: the island scene is memoized so the per-second timer no longer re-renders the whole SVG world; ambient SVG animation is wrapped so CSS transforms no longer override SVG positioning transforms (a defect found by screenshot QA) (`performance-optimization`, `web-game-playtest`).
+- No new dependencies. Three.js/Rapier/Colyseus/Jolt/Terrain3D/Effekseer/Recast exclusions from the section above still hold: this is a single-player illustrated island with no physics, navigation meshes or shared state.
+
 ## Validation
 
 The Playwright coverage checks that a new landmark is previewed before collection, that discovered places can be explored directly from the island, and that a place visit presents its own scene/story and returns cleanly to the island. Existing tests continue to cover reward calculation, progression, timer behavior, persistence and narrow mobile layout.
