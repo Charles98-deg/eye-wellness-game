@@ -11,6 +11,7 @@ import {
   pauseBreakHandler,
   resumeBreakHandler,
   startBreakHandler,
+  normalizePlayerId,
   type BreakSessionDoc,
   type BreakStatus,
   type GameDb,
@@ -84,7 +85,8 @@ export const getState = query({
 
 export const ensurePlayer = mutation({
   args: { playerId: v.string() },
-  handler: async (ctx, { playerId }) => {
+  handler: async (ctx, args) => {
+    const playerId = normalizePlayerId(args.playerId);
     const existing = await makeGameDb(ctx.db).findPlayer(playerId);
     if (existing) return await getPlayerStateHandler(makeGameDb(ctx.db), playerId);
     const now = Date.now();
