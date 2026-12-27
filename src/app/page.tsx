@@ -275,22 +275,22 @@ export default function Home() {
           const cloudPending = pendingCloud.reduce((sum: number, item: { awardedDew: number }) => sum + item.awardedDew, 0);
           if (cloudPending > restoredPending) { pendingRef.current = cloudPending; setPendingReward(cloudPending); persistPending(cloudPending); }
         }
-        if (remote) {
-          const valid = new Set(landmarks.map((item) => item.id));
-          const remoteDiscovered = Array.isArray(remote.discovered) ? remote.discovered.filter((id: string) => valid.has(id as LandmarkId)) : [];
-          setWorld((current) => {
-            const dew = Math.max(current.dew, clampCount(remote.dew, 0));
-            const earned = landmarks.filter((item) => item.cost <= dew).map((item) => item.id);
-            return {
-              ...current,
-              dew,
-              sessions: Math.max(current.sessions, clampCount(remote.sessions, 0)),
-              days: Math.max(current.days, clampCount(remote.days, 0)),
-              lastDay: current.lastDay > remote.lastDay ? current.lastDay : remote.lastDay,
-              discovered: [...new Set([...current.discovered, ...remoteDiscovered, ...earned])],
-            };
-          });
-        }
+        // Once cloud sync is available, the server snapshot is authoritative.
+        // Do not merge client-controlled dew or discoveries upward into cloud state.
+        const valid = new Set(landmarks.map((item) => item.id));
+        const remoteDiscovered = Array.isArray(remote?.discovered) ? remote.discovered.filter((id: string) => valid.has(id as LandmarkId)) : [];
+        setWorld((current) => {
+          const dew = clampCount(remote?.dew, 0);
+          const earned = landmarks.filter((item) => item.cost <= dew).map((item) => item.id);
+          return {
+            ...current,
+            dew,
+            sessions: clampCount(remote?.sessions, 0),
+            days: clampCount(remote?.days, 0),
+            lastDay: typeof remote?.lastDay === "string" ? remote.lastDay : "",
+            discovered: [...new Set(["fern", ...remoteDiscovered, ...earned])],
+          };
+        });
         setCloudConnected(true);
       })
       .catch(() => { if (!cancelled) setToast("Cloud sync is unavailable; your progress is saved on this device."); })
