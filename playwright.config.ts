@@ -17,5 +17,9 @@ export default defineConfig({
     url: "http://127.0.0.1:3000",
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
+    // E2E specs exercise the deterministic local-first experience. Convex's
+    // server-authoritative lifecycle is covered by the dedicated gameLogic tests;
+    // do not let a production URL or CI secret replace seeded browser fixtures.
+    env: { NEXT_PUBLIC_CONVEX_URL: "" },
   },
 });
