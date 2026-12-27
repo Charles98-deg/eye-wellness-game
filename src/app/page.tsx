@@ -64,7 +64,7 @@ function MilestoneGlyph({ id, size = 22 }: { id: string; size?: number }) {
 
 const freshWorld = (): WorldState => ({
   dew: 0, sessions: 0, days: 0, lastDay: "", discovered: ["fern"],
-  playerId: Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 6),
+  playerId: globalThis.crypto?.randomUUID?.() ?? (Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 6)),
 });
 
 const clampCount = (value: unknown, fallback: number) =>
@@ -261,8 +261,20 @@ export default function Home() {
     convexRef.current = client;
     let cancelled = false;
     client.query(api.game.getState, { playerId: local.playerId })
-      .then(async (remote) => {
+      .then(async (initialRemote) => {
         if (cancelled) return;
+        let remote = initialRemote;
+        // Never overwrite an existing local-only island with an empty cloud profile.
+        // Existing legacy progress stays playable locally; new profiles are initialized
+        // server-side without accepting client-supplied dew or discovery totals.
+        const hasLegacyProgress = local.dew > 0 || local.sessions > 0 || local.days > 0;
+        if (!remote && hasLegacyProgress && !stored?.sessionKey) {
+          setToast("Your existing island is preserved on this device. Cloud progression starts with new profiles.");
+          return;
+        }
+        if (!remote) {
+          remote = await client.mutation(api.game.ensurePlayer, { playerId: local.playerId });
+        }
         if (stored?.sessionKey) serverSessionReadyRef.current = true;
         if (stored?.kind === "running" && typeof stored.deadline === "number" && Date.now() >= stored.deadline && stored.sessionKey) {
           try {
