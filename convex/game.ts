@@ -82,6 +82,25 @@ export const getState = query({
   },
 });
 
+export const ensurePlayer = mutation({
+  args: { playerId: v.string() },
+  handler: async (ctx, { playerId }) => {
+    const existing = await makeGameDb(ctx.db).findPlayer(playerId);
+    if (existing) return await getPlayerStateHandler(makeGameDb(ctx.db), playerId);
+    const now = Date.now();
+    const created = await makeGameDb(ctx.db).insertPlayer({
+      playerId,
+      dew: 0,
+      sessions: 0,
+      days: 0,
+      lastDay: "",
+      discovered: ["fern"],
+      updatedAt: now,
+    });
+    return await getPlayerStateHandler(makeGameDb(ctx.db), created.playerId);
+  },
+});
+
 export const getPendingRewards = query({
   args: { playerId: v.string() },
   handler: async (ctx, { playerId }) => {
