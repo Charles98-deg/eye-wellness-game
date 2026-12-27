@@ -407,7 +407,7 @@ export default function Home() {
     // Any dew still waiting from an earlier break stays safely pending.
     persistSession({ kind: "running", plannedMin: planned, deadline: now + planned * 60000, accumulatedMs: 0, sessionKey });
     setToast("Your quiet moment starts now. Look away — we'll be here.");
-  }, [length, persistSession]);
+  }, [length, persistSession, cloudConnected, world.playerId]);
 
   const elapsedMs = useCallback(() => {
     const s = sessionRef.current;
@@ -445,7 +445,13 @@ export default function Home() {
       finally { serverOperationRef.current = false; }
     }
     const leftMs = Math.max(0, s.plannedMin * 60000 - s.accumulatedMs);
-    if (leftMs <= 0) { completeWithReward(s.plannedMin, s.plannedMin); return; }
+    if (leftMs <= 0) {
+      if (serverSessionReadyRef.current && serverSessionKeyRef.current && convexRef.current) {
+        try { const completed = await convexRef.current.mutation(api.game.completeBreak, { playerId: world.playerId, sessionKey: serverSessionKeyRef.current }); completeWithReward(completed.awardedDew, s.plannedMin); }
+        catch { setToast("The cloud couldn’t verify completion yet. Your reward is still safe."); }
+      } else completeWithReward(s.plannedMin, s.plannedMin);
+      return;
+    }
     sessionRef.current = { ...s, deadline: now + leftMs, resumedAt: now };
     setPhase("running");
     persistSession({ kind: "running", plannedMin: s.plannedMin, deadline: now + leftMs, accumulatedMs: s.accumulatedMs, sessionKey: serverSessionKeyRef.current ?? undefined });
