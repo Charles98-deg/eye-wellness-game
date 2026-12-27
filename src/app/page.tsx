@@ -264,6 +264,12 @@ export default function Home() {
       .then(async (remote) => {
         if (cancelled) return;
         if (stored?.sessionKey) serverSessionReadyRef.current = true;
+        if (stored?.kind === "running" && typeof stored.deadline === "number" && Date.now() >= stored.deadline && stored.sessionKey) {
+          try {
+            await client.mutation(api.game.completeBreak, { playerId: local.playerId, sessionKey: stored.sessionKey });
+            sessionCompletedRef.current = true;
+          } catch { setToast("Your completed break is waiting for cloud verification. Please reconnect to collect it."); }
+        }
         const pendingCloud = await client.query(api.game.getPendingRewards, { playerId: local.playerId });
         if (!cancelled && pendingCloud.length > 0) {
           const cloudPending = pendingCloud.reduce((sum: number, item: { awardedDew: number }) => sum + item.awardedDew, 0);
