@@ -260,6 +260,8 @@ test("a place detail can be noticed up close and removed again", async ({ page }
 });
 
 test("every discovered place opens a scene with its own identity", async ({ page }) => {
+  // Opening seven painted destinations in dev mode can take a little over a minute.
+  test.setTimeout(120_000);
   await page.evaluate(() => localStorage.setItem("resting-world-v1", JSON.stringify({
     dew: 100, sessions: 40, days: 9, lastDay: "2026-12-26",
     discovered: ["fern", "pond", "lantern", "meadow", "brook", "fireflies", "moonwell"],

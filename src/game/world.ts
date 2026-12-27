@@ -178,8 +178,8 @@ export const islandHotspots: Record<LandmarkId, { x: number; y: number }> = {
   fern: { x: 19, y: 52 },
   pond: { x: 29, y: 64 },
   lantern: { x: 50, y: 34 },
-  meadow: { x: 72, y: 63 },
-  brook: { x: 47, y: 73 },
+  meadow: { x: 65, y: 61 },
+  brook: { x: 47, y: 70 },
   fireflies: { x: 83, y: 58 },
   moonwell: { x: 74, y: 43 },
 };

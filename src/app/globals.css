@@ -33,8 +33,17 @@ button { font-family: inherit; }
 .topnav a { color: var(--muted); text-decoration: none; font-size: 12px; font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
 .topnav a:hover { color: var(--deep); }
 .top-actions { display: flex; align-items: center; gap: 12px; flex: none; }
-.dew-pill { display: flex; align-items: center; gap: 6px; background: #e7eee2; color: #54705a; border-radius: 30px; padding: 10px 15px; font-size: 12px; min-height: 40px; }
-.dew-pill strong { font-size: 15px; color: var(--deep); }
+.dew-pill { display: flex; align-items: center; gap: 6px; background: #e7eee2; color: #54705a; border-radius: 30px; padding: 10px 15px; font-size: 12px; min-height: 40px; position: relative; transition: background 0.3s, color 0.3s; }
+.dew-pill strong { font-size: 15px; color: var(--deep); transition: color 0.3s; }
+.dew-pill.is-claiming { background: #f4e4b4; color: #7a5b1e; box-shadow: 0 0 0 4px #f2e2b455; }
+.dew-pill.is-claiming strong { color: #6a4c12; }
+.dew-flight { position: fixed; inset: 0; z-index: 70; pointer-events: none; overflow: hidden; }
+.dew-flight i {
+  position: absolute; left: var(--sx); top: var(--sy); width: 14px; height: 14px;
+  border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+  background: radial-gradient(circle at 35% 30%, #ffffff, #c4ecf0 45%, #5cb9c6);
+  box-shadow: 0 0 14px #9fe2e8cc; transform: translate(-50%, -50%);
+}
 .icon-button, .close-session { border: 1px solid var(--line); background: transparent; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: var(--ink); cursor: pointer; flex: none; }
 
 /* ---------- pending dew banner ---------- */
@@ -82,9 +91,19 @@ button { font-family: inherit; }
 .world-scene[data-season="1"] { background: linear-gradient(180deg, #f2ecd0 0%, #e9e3bd 52%, #ccd8ab 100%); }
 .world-scene[data-season="2"] { background: linear-gradient(180deg, #f6deb2 0%, #eed9ab 48%, #c9d29c 100%); }
 .world-scene[data-season="3"] { background: linear-gradient(180deg, #9db4b5 0%, #7d9a93 55%, #55756a 100%); }
-.world-scene[data-season="3"] .scene-label { color: #eef3e0; }
-.isle-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.scene-label { position: absolute; bottom: 14px; left: 20px; right: 20px; display: flex; justify-content: space-between; gap: 12px; color: #33543f; font-size: 9.5px; letter-spacing: 0.15em; font-weight: 700; z-index: 6; pointer-events: none; text-shadow: 0 1px 0 #ffffff55; }
+.isle-art { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; user-select: none; }
+.isle-svg { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; display: block; pointer-events: none; }
+.isle-mist {
+  position: absolute; z-index: 3; width: 21%; aspect-ratio: 1.45; transform: translate(-50%, -50%);
+  border-radius: 50%; pointer-events: none;
+  background: radial-gradient(ellipse at center, #f5f9f4c4 0%, #e8f0ecac 32%, #e1ebea4d 56%, transparent 74%);
+  filter: blur(4px); opacity: 0.84;
+}
+.isle-bloom {
+  position: absolute; inset: 0; z-index: 4; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 48%, #fff3c4b8 0%, #ffe6a580 32%, #ffe6a526 56%, transparent 74%);
+}
+.scene-label { position: absolute; bottom: 14px; left: 20px; right: 20px; display: flex; justify-content: space-between; gap: 12px; color: #fff8e8; font-size: 9.5px; letter-spacing: 0.15em; font-weight: 700; z-index: 6; pointer-events: none; text-shadow: 0 1px 2px #10202ce6, 0 0 10px #10202ca6; }
 .scene-hotspot {
   /* 44px hit area, but only a small visible marker so the island stays readable. */
   position: absolute; z-index: 9; width: 44px; height: 44px; transform: translate(-50%, -50%);
@@ -94,28 +113,24 @@ button { font-family: inherit; }
 }
 .scene-hotspot:hover, .scene-hotspot[aria-pressed="true"] { transform: translate(-50%, -50%) scale(1.18); }
 .scene-hotspot .hotspot-dot {
-  width: 27px; height: 27px; border-radius: 50%; display: grid; place-items: center;
-  background: #fbf6e2d9; border: 1.5px solid #ffffffd9; color: #5d7263;
-  box-shadow: 0 3px 10px #244f3d30; transition: background 0.2s;
+  width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+  background: #fbf4dcbf; border: 1.5px solid #fff8e8d9; color: #54695a;
+  backdrop-filter: blur(2px);
+  box-shadow: 0 2px 10px #162e2944, 0 0 12px #ffe49c55; transition: background 0.2s, box-shadow 0.2s;
 }
-.scene-hotspot:not(.is-locked) .hotspot-dot::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #e9bc4e; box-shadow: 0 0 0 3px #f5e9b655; }
+.scene-hotspot:not(.is-locked) .hotspot-dot::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #e9b944; box-shadow: 0 0 0 3px #f8e5a066; }
 .scene-hotspot:hover .hotspot-dot, .scene-hotspot[aria-pressed="true"] .hotspot-dot { background: #fff3cf; }
 .scene-hotspot.is-locked .hotspot-dot { background: #eef0e6d9; color: #7d8a7c; }
 .scene-hotspot.is-locked:hover .hotspot-dot { background: #f7f4e8; }
 
-/* milestone overlays on the island */
-.scene-chimes { position: absolute; z-index: 8; left: 57%; top: 27%; width: 74px; height: 56px; display: flex; justify-content: space-around; align-items: flex-start; pointer-events: none; }
-.scene-chimes:before { content: ""; position: absolute; left: 4px; right: 4px; top: 3px; border-top: 2px solid #e9e3c1; }
-.scene-chimes i { position: relative; width: 2px; height: 38px; background: #d9d0a8; transform-origin: top; animation: chime-sway 3.4s ease-in-out infinite alternate; }
-.scene-chimes i:after { content: ""; position: absolute; bottom: -4px; left: -4px; width: 10px; height: 10px; border-radius: 50%; background: #f3e6b4; box-shadow: 0 0 9px #f3e6b488; }
-.scene-chimes i:nth-child(2) { height: 47px; animation-delay: -1.2s; }
-.scene-chimes i:nth-child(3) { height: 31px; animation-delay: -2s; }
-.scene-aurora { position: absolute; z-index: 1; left: -10%; top: 4%; width: 120%; height: 26%; border-radius: 50%; background: linear-gradient(110deg, transparent 15%, #c2d7b866 35%, #e2d5a366 55%, #9ec5b177 75%, transparent 90%); filter: blur(13px); pointer-events: none; animation: aurora-drift 12s ease-in-out infinite alternate; }
-.scene-star-bridge { position: absolute; z-index: 7; left: 26%; right: 24%; bottom: 15%; height: 26px; border-top: 3px solid #f0e4b4; border-radius: 50%; filter: drop-shadow(0 0 6px #fff0b2); pointer-events: none; }
-.scene-star-bridge i { position: absolute; top: -9px; width: 6px; height: 6px; border-radius: 50%; background: #fff1b7; box-shadow: 0 0 10px 3px #fff0b277; }
-.scene-star-bridge i:nth-child(1) { left: 8%; } .scene-star-bridge i:nth-child(2) { left: 36%; } .scene-star-bridge i:nth-child(3) { left: 65%; } .scene-star-bridge i:nth-child(4) { right: 5%; }
-@keyframes chime-sway { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
-@keyframes aurora-drift { from { transform: translateX(-3%) rotate(-3deg); opacity: 0.55; } to { transform: translateX(3%) rotate(3deg); opacity: 1; } }
+/* keepsake overlays on the island — painted transparent art with light motion */
+.isle-keepsake { position: absolute; pointer-events: none; }
+.isle-keepsake img, .scene-sky-garden img { width: 100%; height: auto; display: block; }
+.scene-chimes { z-index: 5; left: 55.5%; top: 11%; width: 8.6%; transform-origin: 50% 6%; }
+.scene-chimes img { transform-origin: 50% 6%; }
+.scene-sky-garden { position: absolute; z-index: 2; left: 21.5%; top: 5%; width: 13.4%; pointer-events: none; }
+.scene-aurora { z-index: 2; left: 0; top: 0; width: 100%; opacity: 0.86; }
+.scene-star-bridge { z-index: 6; left: 10%; top: 41%; width: 80%; }
 
 /* story card under the island */
 .story-card { display: flex; align-items: center; gap: 15px; flex-wrap: wrap; background: var(--cream); border: 1px solid #e8e9de; border-radius: 14px; padding: 16px 18px; margin-top: 14px; box-shadow: 0 10px 30px #304c350d; }
@@ -183,7 +198,15 @@ button { font-family: inherit; }
 .visit-modal { position: relative; width: min(100%, 640px); max-height: min(94dvh, 920px); overflow-y: auto; background: #fbfaf4; border: 1px solid #ffffff80; border-radius: 18px; box-shadow: 0 30px 100px #07160f66; }
 .visit-close { position: absolute; z-index: 10; right: 14px; top: 14px; width: 44px; height: 44px; border: 1px solid #ffffff88; border-radius: 50%; background: #f8f7efdd; color: #334d3c; display: grid; place-items: center; cursor: pointer; }
 .visit-landscape { height: 300px; position: relative; overflow: hidden; isolation: isolate; background: linear-gradient(180deg, #dcebdc, #e8efd9 58%, #c4d9c5); }
-.loc-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.loc-art { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; }
+.loc-svg { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; display: block; pointer-events: none; }
+.visit-landscape::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; transition: opacity 0.4s ease; }
+.visit-landscape[data-season="1"] .loc-art { filter: saturate(1.03) brightness(1.01); }
+.visit-landscape[data-season="2"] .loc-art { filter: saturate(1.09) brightness(1.02) sepia(0.09); }
+.visit-landscape[data-season="3"] .loc-art { filter: saturate(0.94) brightness(0.86) hue-rotate(7deg) contrast(1.03); }
+.visit-landscape[data-season="1"]::after { opacity: 1; background: linear-gradient(180deg, #ffd9b83a, #ffe9c818 55%, #2c445026); mix-blend-mode: soft-light; }
+.visit-landscape[data-season="2"]::after { opacity: 1; background: linear-gradient(180deg, #ffbd6b59, #ffd28a26 55%, #5a3a2a2e); mix-blend-mode: soft-light; }
+.visit-landscape[data-season="3"]::after { opacity: 1; background: linear-gradient(180deg, #1d3d7352, #28508a33 58%, #0a1a3324); }
 .visit-landscape-pond { background: linear-gradient(180deg, #d8e9e4, #c5ddd2 60%, #8eb6a5); }
 .visit-landscape-lantern { background: linear-gradient(180deg, #e9dfc8, #d9d7b7 58%, #9ab89a); }
 .visit-landscape-meadow { background: linear-gradient(180deg, #e8e8d1, #dbe7c5 58%, #a6c493); }
@@ -192,7 +215,7 @@ button { font-family: inherit; }
 .visit-landscape-moonwell { background: linear-gradient(180deg, #aabdc4, #8ea9a9 58%, #5c8276); }
 .visit-art-caption { position: absolute; z-index: 4; left: 20px; bottom: 13px; color: #ffffff; font-size: 8px; font-weight: 700; letter-spacing: 0.16em; text-shadow: 0 1px 6px #00000055; pointer-events: none; }
 .loc-feature { position: absolute; z-index: 6; width: 44px; height: 44px; transform: translate(-50%, -50%); border-radius: 50%; border: 0; background: transparent; display: grid; place-items: center; cursor: pointer; padding: 0; transition: transform 0.2s; }
-.loc-feature span { width: 27px; height: 27px; border-radius: 50%; background: #fff8e2d9; border: 1.5px solid #ffffffd9; box-shadow: 0 3px 10px #244f3d30; display: grid; place-items: center; transition: background 0.2s; }
+.loc-feature span { width: 24px; height: 24px; border-radius: 50%; background: #fff6dcbf; border: 1.5px solid #fff8e8d9; backdrop-filter: blur(2px); box-shadow: 0 2px 10px #162e2944, 0 0 12px #ffe49c55; display: grid; place-items: center; transition: background 0.2s; }
 .loc-feature span::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #e9bc4e; box-shadow: 0 0 0 3px #f5e9b655; }
 .loc-feature:hover span, .loc-feature.is-active span { background: #fff3cf; }
 .loc-feature:hover, .loc-feature.is-active { transform: translate(-50%, -50%) scale(1.18); }
@@ -267,30 +290,41 @@ button { font-family: inherit; }
 .toast span { color: #c8d8b8; }
 .mobile-nav { display: none; }
 
-/* ---------- ambient animation (SVG scenes) ---------- */
+/* ---------- ambient animation (painted scenes + overlays) ---------- */
 @media (prefers-reduced-motion: no-preference) {
-  .isle-tree, .isle-canopy, .loc-sway { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 6s ease-in-out infinite alternate; }
-  .isle-flowers, .loc-flower { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 5s ease-in-out infinite alternate; }
-  .isle-clouds, .loc-clouds { animation: drift 30s ease-in-out infinite alternate; }
-  .isle-petals, .loc-drift { animation: drift 9s ease-in-out infinite alternate; }
-  .isle-firefly, .loc-firefly { animation: firefly-pulse 2.6s ease-in-out infinite alternate; }
-  .isle-lantern-lit, .loc-glow { animation: glow-pulse 3s ease-in-out infinite alternate; }
-  .loc-lantern-sway { transform-box: fill-box; transform-origin: 50% 0%; animation: chime-sway 3.6s ease-in-out infinite alternate; }
-  .isle-brook-flow { stroke-dasharray: 16 10; animation: flow-dash 2.4s linear infinite; }
-  .isle-fall { animation: fall-shimmer 3s ease-in-out infinite alternate; }
-  .loc-ripple { animation: ripple 4s ease-in-out infinite alternate; }
-  .loc-wind { animation: drift 11s ease-in-out infinite alternate; }
-  .world-scene.is-growing .isle-svg { animation: island-arrive 0.85s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .loc-drift { animation: drift 11s ease-in-out infinite alternate; }
+  .isle-firefly, .loc-mote { transform-box: fill-box; transform-origin: center; animation: firefly-pulse 2.8s ease-in-out infinite alternate; }
+  .isle-lantern-lit, .loc-glow-soft { animation: glow-pulse 3.4s ease-in-out infinite alternate; }
+  .isle-motes circle { transform-box: fill-box; transform-origin: center; animation: mote-rise 7s ease-in-out infinite alternate; }
+  .loc-ripple { animation: ripple 5s ease-in-out infinite alternate; }
+  .loc-wind { animation: drift 12s ease-in-out infinite alternate; }
+  .scene-chimes { animation: chime-sway 5.4s ease-in-out infinite alternate; }
+  .scene-sky-garden img { animation: float-bob 8s ease-in-out infinite alternate; }
+  .scene-aurora { animation: aurora-breathe 12s ease-in-out infinite alternate; }
+  .scene-star-bridge img { animation: star-breathe 6.5s ease-in-out infinite alternate; }
+  .world-scene.is-growing .isle-art { animation: island-arrive 1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .world-scene.is-growing .isle-bloom { animation: bloom-sweep 1.9s ease-out both; }
+  .dew-pill.is-claiming { animation: dew-pill-bump 0.75s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .dew-flight i { animation: dew-fly 0.95s cubic-bezier(0.35, 0.05, 0.25, 1) var(--delay, 0s) both; }
   .completion-symbol { animation: dew-arrive 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
   .visit-modal { animation: visit-in 0.35s ease-out both; }
-  @keyframes sway { from { transform: rotate(-1.1deg) translateX(-1px); } to { transform: rotate(1.4deg) translateX(2px); } }
   @keyframes drift { from { transform: translateX(-10px); } to { transform: translateX(20px); } }
-  @keyframes firefly-pulse { from { opacity: 0.35; } to { opacity: 1; } }
-  @keyframes glow-pulse { from { opacity: 0.75; } to { opacity: 1; } }
-  @keyframes flow-dash { to { stroke-dashoffset: -26; } }
-  @keyframes fall-shimmer { from { opacity: 0.65; } to { opacity: 1; } }
-  @keyframes ripple { from { transform: translateX(-4px); opacity: 0.55; } to { transform: translateX(6px); opacity: 0.95; } }
-  @keyframes island-arrive { 0% { transform: scale(0.965); filter: brightness(0.95); } 55% { transform: scale(1.02); filter: brightness(1.07); } 100% { transform: scale(1); filter: brightness(1); } }
+  @keyframes firefly-pulse { from { opacity: 0.3; transform: scale(0.86); } to { opacity: 1; transform: scale(1.12); } }
+  @keyframes glow-pulse { from { opacity: 0.68; } to { opacity: 1; } }
+  @keyframes mote-rise { from { transform: translateY(4px); opacity: 0.35; } to { transform: translateY(-8px); opacity: 0.95; } }
+  @keyframes ripple { from { transform: translateX(-4px); opacity: 0.5; } to { transform: translateX(6px); opacity: 0.95; } }
+  @keyframes chime-sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+  @keyframes float-bob { from { transform: translateY(-5px); } to { transform: translateY(6px); } }
+  @keyframes aurora-breathe { from { transform: translateX(-1.5%); opacity: 0.62; } to { transform: translateX(1.5%); opacity: 0.95; } }
+  @keyframes star-breathe { from { opacity: 0.72; } to { opacity: 1; } }
+  @keyframes island-arrive { 0% { transform: scale(0.968); filter: brightness(0.96); } 55% { transform: scale(1.018); filter: brightness(1.09) saturate(1.06); } 100% { transform: scale(1); filter: brightness(1); } }
+  @keyframes bloom-sweep { 0% { opacity: 0; transform: scale(0.7); } 35% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.12); } }
+  @keyframes dew-pill-bump { 0% { transform: scale(1); } 35% { transform: scale(1.16); } 65% { transform: scale(0.97); } 100% { transform: scale(1); } }
+  @keyframes dew-fly {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(0.4); }
+    18% { opacity: 1; transform: translate(calc(-50% + var(--ox, 0px)), calc(-50% + var(--oy, 0px) - 18px)) scale(1.05); }
+    100% { opacity: 0.15; transform: translate(calc(-50% + var(--dx, 0px) + var(--ox, 0px)), calc(-50% + var(--dy, 0px) + var(--oy, 0px))) scale(0.5); }
+  }
   @keyframes dew-arrive { 0% { transform: translateY(-16px) scale(0.8); opacity: 0; } 60% { transform: translateY(2px) scale(1.06); opacity: 1; } 100% { transform: none; opacity: 1; } }
   @keyframes visit-in { from { opacity: 0; transform: translateY(14px) scale(0.98); } to { opacity: 1; transform: none; } }
 }
@@ -345,4 +379,5 @@ button { font-family: inherit; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+  .dew-flight, .isle-bloom { display: none !important; }
 }

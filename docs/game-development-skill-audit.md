@@ -75,6 +75,14 @@ The current target is a mobile-first browser game built with Next.js 15, React 1
 - Performance: the island scene is memoized so the per-second timer no longer re-renders the whole SVG world; ambient SVG animation is wrapped so CSS transforms no longer override SVG positioning transforms (a defect found by screenshot QA) (`performance-optimization`, `web-game-playtest`).
 - No new dependencies. Three.js/Rapier/Colyseus/Jolt/Terrain3D/Effekseer/Recast exclusions from the section above still hold: this is a single-player illustrated island with no physics, navigation meshes or shared state.
 
+## Changes in the hand-painted anime art-direction iteration
+
+- Studied the owner's five anime fantasy references under `docs/reference/` as study-only material (never used as game assets) and wrote a compact art-direction contract in `docs/art-bible.md` covering reference analysis, exact palettes, lighting, composition, per-place environment treatment, animation rules, asset production and mobile budgets.
+- Built an original, deterministic painterly raster pipeline in `scripts/art/` (Python 3.12 + pycairo + Pillow, no new web/runtime dependency) that paints four seasonal floating-island scenes, seven destination scenes matched to `world.ts` landmark and feature coordinates, and four transparent keepsake overlays. Outputs are WebP files in `public/art/` totaling ~1.1 MB.
+- Replaced the SVG-vector island and destination art with the painted images plus thin SVG ambient overlays (motes, drift, fireflies, glow, ripples, wind) that preserve the existing selector/ARIA contracts. Locked places now use a localized dreaming-mist veil; seasonal grading applies to destination scenes as well as the island.
+- Added a subtle dew-collection presentation (drops flying to the dew counter, counter bump, growth bloom) that does not change reward math and disappears under reduced motion.
+- Independently audited dew accounting and fixed a proven defect: starting a new break after choosing "Maybe later" used to wipe previously earned pending dew. Pending dew now persists in its own local storage key, accumulates across breaks, is restored safely after completion-while-away, and is cleared atomically only on claim; `claimedRef` remains engaged after collection until a new break begins so a repeated activation cannot double-credit. Cloud saves remain monotonic and cannot reduce newer local dew.
+
 ## Validation
 
 The Playwright coverage checks that a new landmark is previewed before collection, that discovered places can be explored directly from the island, and that a place visit presents its own scene/story and returns cleanly to the island. Existing tests continue to cover reward calculation, progression, timer behavior, persistence and narrow mobile layout.

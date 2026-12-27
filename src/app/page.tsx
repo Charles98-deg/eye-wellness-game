@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { ConvexReactClient } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import {
@@ -22,7 +22,20 @@ type SessionPhase = "idle" | "running" | "paused" | "complete";
 const STORAGE_KEY = "resting-world-v1";
 const SETTINGS_KEY = "resting-world-settings-v1";
 const SESSION_KEY = "resting-world-session-v1";
+const PENDING_KEY = "resting-world-pending-v1";
 const defaultSettings: LocalSettings = { length: 1, reminder: true, reminderMinutes: 50 };
+
+type DewFlight = { id: number; sx: number; sy: number; dx: number; dy: number };
+
+function readPending(): number {
+  if (typeof window === "undefined") return 0;
+  try {
+    const raw = localStorage.getItem(PENDING_KEY);
+    if (!raw) return 0;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) ? Math.max(0, Math.min(100000, Math.floor(parsed))) : 0;
+  } catch { return 0; }
+}
 
 function LandmarkGlyph({ id, size = 22 }: { id: string; size?: number }) {
   const props = { size, strokeWidth: 1.7, "aria-hidden": true as const };
@@ -131,6 +144,9 @@ export default function Home() {
   const [phase, setPhase] = useState<SessionPhase>("idle");
   const [remainingSec, setRemainingSec] = useState(60);
   const [pendingReward, setPendingReward] = useState(0);
+  const [earnedThisBreak, setEarnedThisBreak] = useState(0);
+  const [claiming, setClaiming] = useState(false);
+  const [dewFlight, setDewFlight] = useState<DewFlight | null>(null);
   const [plannedMin, setPlannedMin] = useState<SessionLength>(1);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [reminder, setReminder] = useState(true);
@@ -145,6 +161,9 @@ export default function Home() {
 
   const convexRef = useRef<ConvexReactClient | null>(null);
   const claimedRef = useRef(false);
+  const sessionCompletedRef = useRef(false);
+  const pendingRef = useRef(0);
+  const pillRef = useRef<HTMLDivElement>(null);
   const remainingRef = useRef(60);
   const sessionRef = useRef<{ plannedMin: SessionLength; deadline: number | null; accumulatedMs: number; resumedAt: number | null }>({
     plannedMin: 1, deadline: null, accumulatedMs: 0, resumedAt: null,
@@ -158,14 +177,29 @@ export default function Home() {
     } catch { /* in-memory session still works */ }
   }, []);
 
+  const persistPending = useCallback((value: number) => {
+    try {
+      const safe = Math.max(0, Math.min(100000, Math.floor(value)));
+      if (safe > 0) localStorage.setItem(PENDING_KEY, String(safe));
+      else localStorage.removeItem(PENDING_KEY);
+    } catch { /* in-memory pending dew still works */ }
+  }, []);
+
   const completeWithReward = useCallback((reward: number, planned: SessionLength) => {
+    if (sessionCompletedRef.current) return;
+    sessionCompletedRef.current = true;
     claimedRef.current = false;
-    setPendingReward(reward);
+    // Newly earned dew adds to anything still waiting from an earlier break.
+    const total = pendingRef.current + reward;
+    pendingRef.current = total;
+    setPendingReward(total);
+    setEarnedThisBreak(reward);
+    persistPending(total);
     setPlannedMin(planned);
     setPhase("complete");
     sessionRef.current = { plannedMin: planned, deadline: null, accumulatedMs: planned * 60000, resumedAt: null };
-    persistSession(reward > 0 ? { kind: "complete", plannedMin: planned, reward } : null);
-  }, [persistSession]);
+    persistSession(total > 0 ? { kind: "complete", plannedMin: planned, reward: total } : null);
+  }, [persistPending, persistSession]);
 
   // ---- load: local world, restored session, then monotonic cloud merge ----
   useEffect(() => {
@@ -176,12 +210,14 @@ export default function Home() {
     setReminder(settings.reminder);
     setReminderMinutes(settings.reminderMinutes);
 
+    let restoredPending = readPending();
     const stored = readStoredSession();
     if (stored?.kind === "complete" && stored.reward && stored.reward > 0) {
-      setPendingReward(stored.reward);
+      restoredPending = Math.max(restoredPending, Math.floor(stored.reward));
       setPlannedMin(stored.plannedMin);
     } else if (stored?.kind === "paused") {
       const accumulated = Math.max(0, stored.accumulatedMs ?? 0);
+      sessionCompletedRef.current = false;
       sessionRef.current = { plannedMin: stored.plannedMin, deadline: null, accumulatedMs: accumulated, resumedAt: null };
       setPlannedMin(stored.plannedMin);
       remainingRef.current = Math.max(0, Math.ceil((stored.plannedMin * 60000 - accumulated) / 1000));
@@ -191,18 +227,22 @@ export default function Home() {
       const accumulated = Math.max(0, stored.accumulatedMs ?? 0);
       if (Date.now() >= stored.deadline) {
         // The break finished while the player was away; the dew is waiting.
-        setPendingReward(stored.plannedMin);
+        sessionCompletedRef.current = true;
+        restoredPending += stored.plannedMin;
         setPlannedMin(stored.plannedMin);
-        persistSession({ kind: "complete", plannedMin: stored.plannedMin, reward: stored.plannedMin });
+        persistSession({ kind: "complete", plannedMin: stored.plannedMin, reward: restoredPending });
       } else {
-        sessionRef.current = { plannedMin: stored.plannedMin, deadline: stored.deadline, accumulatedMs: accumulated, resumedAt: Date.now() - accumulated > 0 ? stored.deadline - stored.plannedMin * 60000 : Date.now() };
-        sessionRef.current.resumedAt = stored.deadline - (stored.plannedMin * 60000 - accumulated);
+        sessionCompletedRef.current = false;
+        sessionRef.current = { plannedMin: stored.plannedMin, deadline: stored.deadline, accumulatedMs: accumulated, resumedAt: stored.deadline - (stored.plannedMin * 60000 - accumulated) };
         setPlannedMin(stored.plannedMin);
         remainingRef.current = Math.max(0, Math.ceil((stored.deadline - Date.now()) / 1000));
         setRemainingSec(remainingRef.current);
         setPhase("running");
       }
     }
+    pendingRef.current = restoredPending;
+    setPendingReward(restoredPending);
+    persistPending(restoredPending);
     setReady(true);
 
     const url = process.env.NEXT_PUBLIC_CONVEX_URL;
@@ -239,7 +279,7 @@ export default function Home() {
       .catch(() => { if (!cancelled) setToast("Cloud sync is unavailable; your progress is saved on this device."); })
       .finally(() => { if (!cancelled) setCloudReady(true); });
     return () => { cancelled = true; client.close(); if (convexRef.current === client) convexRef.current = null; };
-  }, [persistSession]);
+  }, [persistPending, persistSession]);
 
   useEffect(() => {
     if (!ready) return;
@@ -302,6 +342,12 @@ export default function Home() {
   }, [growthPulse]);
 
   useEffect(() => {
+    if (!claiming) return;
+    const id = window.setTimeout(() => { setClaiming(false); setDewFlight(null); }, 1150);
+    return () => window.clearTimeout(id);
+  }, [claiming]);
+
+  useEffect(() => {
     if (!ready || !reminder) return;
     const id = window.setInterval(() => {
       setToast("A gentle nudge: give your eyes a moment away from the screen.");
@@ -331,13 +377,15 @@ export default function Home() {
   const startSession = useCallback(() => {
     const planned = length;
     const now = Date.now();
+    sessionCompletedRef.current = false;
     sessionRef.current = { plannedMin: planned, deadline: now + planned * 60000, accumulatedMs: 0, resumedAt: now };
     setPlannedMin(planned);
     remainingRef.current = planned * 60;
     setRemainingSec(planned * 60);
-    setPendingReward(0);
     claimedRef.current = false;
+    setEarnedThisBreak(0);
     setPhase("running");
+    // Any dew still waiting from an earlier break stays safely pending.
     persistSession({ kind: "running", plannedMin: planned, deadline: now + planned * 60000, accumulatedMs: 0 });
     setToast("Your quiet moment starts now. Look away — we'll be here.");
   }, [length, persistSession]);
@@ -362,6 +410,7 @@ export default function Home() {
   }, [persistSession]);
 
   const resumeSession = useCallback(() => {
+    if (sessionCompletedRef.current) return;
     const s = sessionRef.current;
     const now = Date.now();
     const leftMs = Math.max(0, s.plannedMin * 60000 - s.accumulatedMs);
@@ -372,15 +421,17 @@ export default function Home() {
   }, [completeWithReward, persistSession]);
 
   const returnEarly = useCallback(() => {
+    if (sessionCompletedRef.current) return;
     const s = sessionRef.current;
     const reward = dewForElapsed(elapsedMs(), s.plannedMin);
     completeWithReward(reward, s.plannedMin);
   }, [completeWithReward, elapsedMs]);
 
   const cancelSession = useCallback(() => {
+    sessionCompletedRef.current = true;
     sessionRef.current = { plannedMin: length, deadline: null, accumulatedMs: 0, resumedAt: null };
     setPhase("idle");
-    setPendingReward(0);
+    // Cancelling a break never discards dew that was already earned earlier.
     setRemainingSec(length * 60);
     persistSession(null);
   }, [length, persistSession]);
@@ -388,8 +439,11 @@ export default function Home() {
   const collectReward = useCallback(() => {
     if (claimedRef.current) return;
     claimedRef.current = true;
-    const reward = pendingReward;
+    const reward = pendingRef.current;
     if (reward <= 0) {
+      pendingRef.current = 0;
+      setPendingReward(0);
+      persistPending(0);
       setPhase("idle");
       persistSession(null);
       setToast("Thank you for taking a moment. Your world will be here when you return.");
@@ -400,23 +454,57 @@ export default function Home() {
     const newKeepsakes = milestonesCrossed(previousDew, previousDew + reward);
     if (newPlaces[0]) setSelectedId(newPlaces[0].id);
     setGrowthPulse(true);
-    setWorld((current) => {
-      const now = new Date();
-      const day = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
-      const dew = current.dew + reward;
-      const discovered = [...current.discovered];
-      landmarks.forEach((item) => { if (item.cost <= dew && !discovered.includes(item.id)) discovered.push(item.id); });
-      return { ...current, dew, sessions: current.sessions + 1, days: current.lastDay === day ? current.days : current.days + 1, lastDay: day, discovered };
-    });
+    // A small visual journey: dew drops rise from the return card to the counter.
+    const pill = pillRef.current?.getBoundingClientRect();
+    if (pill && typeof window !== "undefined") {
+      const sx = window.innerWidth / 2;
+      const sy = window.innerHeight * 0.58;
+      setDewFlight({
+        id: Date.now(), sx, sy,
+        dx: pill.left + pill.width / 2 - sx,
+        dy: pill.top + pill.height / 2 - sy,
+      });
+      setClaiming(true);
+    }
+    const now = new Date();
+    const day = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
+    const dew = world.dew + reward;
+    const discovered = [...world.discovered];
+    landmarks.forEach((item) => { if (item.cost <= dew && !discovered.includes(item.id)) discovered.push(item.id); });
+    const updatedWorld = {
+      ...world,
+      dew,
+      sessions: world.sessions + 1,
+      days: world.lastDay === day ? world.days : world.days + 1,
+      lastDay: day,
+      discovered,
+    };
+    // Commit the credited balance before removing its pending receipt. If the
+    // durable write fails, leave the receipt intact so a later claim can retry.
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedWorld));
+    } catch {
+      setClaiming(false);
+      setDewFlight(null);
+      setGrowthPulse(false);
+      claimedRef.current = false;
+      setToast("Your dew is still waiting. Please try collecting it again.");
+      return;
+    }
+    setWorld(updatedWorld);
+    // The balance is durable before the pending receipt is cleared.
+    pendingRef.current = 0;
     setPendingReward(0);
+    persistPending(0);
     setPhase("idle");
     persistSession(null);
     const names = [...newPlaces.map((p) => p.name), ...newKeepsakes.map((m) => m.name)];
     setToast(names.length
       ? `+${reward} dew. ${names.join(" and ")} ${names.length === 1 ? "has" : "have"} joined your world.`
       : `+${reward} dew collected. Your world is growing.`);
-    claimedRef.current = false;
-  }, [pendingReward, world.dew, persistSession]);
+    // claimedRef stays true until a new break starts or completes, so a repeated
+    // click, reload, or stale banner can never add the same dew twice.
+  }, [world, persistPending, persistSession]);
 
   const dismissComplete = useCallback(() => {
     setPhase("idle"); // earned dew stays waiting in the banner until collected
@@ -453,7 +541,7 @@ export default function Home() {
           <a href="#rhythm">Your rhythm</a>
         </nav>
         <div className="top-actions">
-          <div className="dew-pill" aria-label={`${world.dew} dew collected`}><Droplets size={15} /><strong>{world.dew}</strong><span>dew</span></div>
+          <div ref={pillRef} className={`dew-pill${claiming ? " is-claiming" : ""}`} aria-label={`${world.dew} dew collected`}><Droplets size={15} /><strong>{world.dew}</strong><span>dew</span></div>
           <button type="button" className="icon-button" onClick={() => setSettingsOpen(true)} aria-label="Open settings"><Settings2 size={19} /></button>
         </div>
       </header>
@@ -612,7 +700,7 @@ export default function Home() {
           <div className="visit-backdrop" onClick={() => setVisitOpen(false)}>
             <section className="visit-modal" role="dialog" aria-modal="true" aria-labelledby="visit-title" onClick={(e) => e.stopPropagation()}>
               <button type="button" ref={visitCloseRef} className="visit-close" onClick={() => setVisitOpen(false)} aria-label="Return to island"><X size={18} /></button>
-              <div className={`visit-landscape visit-landscape-${place.id}`}>
+              <div className={`visit-landscape visit-landscape-${place.id}`} data-season={season}>
                 <LocationScene id={place.id} />
                 {place.features.map((f) => (
                   <button
@@ -707,12 +795,17 @@ export default function Home() {
             <h2 id="completion-title">A little space.<br /><em>A little more life.</em></h2>
             <p>While you were away from the screen, your island kept growing.</p>
             <div className="reward-preview">
-              {pendingReward > 0 ? (
-                <><span className="reward-drop"><Droplets size={20} /></span><strong>+{pendingReward} dew</strong><span>earned for your island</span></>
+              {earnedThisBreak > 0 ? (
+                <><span className="reward-drop"><Droplets size={20} /></span><strong>+{earnedThisBreak} dew</strong><span>earned for your island</span></>
+              ) : pendingReward > 0 ? (
+                <><span className="reward-drop"><Droplets size={20} /></span><strong>{pendingReward} dew</strong><span>still waiting for your island</span></>
               ) : (
                 <span className="no-reward">No dew this time — a short pause still counts as rest. You can simply return.</span>
               )}
             </div>
+            {pendingReward > earnedThisBreak && earnedThisBreak > 0 && (
+              <p className="reward-earlier">{pendingReward} dew in total is waiting when you are ready.</p>
+            )}
             {(pendingDiscoveries.length > 0 || pendingMilestones.length > 0) && (
               <div className="discovery-reveal" aria-live="polite">
                 <span className="reveal-icons">
@@ -781,6 +874,19 @@ export default function Home() {
         <a href="#keepsakes" className="mobile-nav-link"><Trophy size={20} /><span>Keepsakes</span></a>
         <button type="button" className="mobile-nav-link" onClick={() => setSettingsOpen(true)}><Settings2 size={20} /><span>Settings</span></button>
       </nav>
+
+      {dewFlight && (
+        <div
+          key={dewFlight.id}
+          className="dew-flight"
+          aria-hidden="true"
+          style={{ "--sx": `${dewFlight.sx}px`, "--sy": `${dewFlight.sy}px`, "--dx": `${dewFlight.dx}px`, "--dy": `${dewFlight.dy}px` } as CSSProperties}
+        >
+          {[[-32, -12, 0], [-19, 12, 0.06], [-6, -20, 0.12], [8, 10, 0.04], [22, -14, 0.1], [34, 16, 0.16]].map(([ox, oy, delay], i) => (
+            <i key={i} style={{ "--ox": `${ox}px`, "--oy": `${oy}px`, "--delay": `${delay}s` } as CSSProperties} />
+          ))}
+        </div>
+      )}
 
       {toast && <div className="toast" role="status" aria-live="polite"><span>✳</span>{toast}</div>}
     </main>
