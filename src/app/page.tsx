@@ -160,6 +160,9 @@ export default function Home() {
   const [growthPulse, setGrowthPulse] = useState(false);
 
   const convexRef = useRef<ConvexReactClient | null>(null);
+  const serverSessionKeyRef = useRef<string | null>(null);
+  const serverSessionReadyRef = useRef(false);
+  const serverOperationRef = useRef(false);
   const claimedRef = useRef(false);
   const sessionCompletedRef = useRef(false);
   const pendingRef = useRef(0);
@@ -284,15 +287,7 @@ export default function Home() {
   useEffect(() => {
     if (!ready) return;
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(world)); } catch { /* session remains usable */ }
-    if (cloudReady && cloudConnected && convexRef.current) {
-      convexRef.current.mutation(api.game.saveState, {
-        playerId: world.playerId, dew: world.dew, sessions: world.sessions,
-        days: world.days, lastDay: world.lastDay, discovered: world.discovered,
-      }).catch(() => {
-        setCloudConnected(false);
-        setToast("Cloud sync paused. Your progress remains on this device.");
-      });
-    }
+    // Cloud progression is written only by server-validated break and reward mutations.
   }, [world, ready, cloudReady, cloudConnected]);
 
   useEffect(() => {
@@ -374,9 +369,19 @@ export default function Home() {
   }, [visitOpen, lockedId, settingsOpen]);
 
   // ---- session actions ----
-  const startSession = useCallback(() => {
+  const startSession = useCallback(async () => {
+    if (serverOperationRef.current) return;
     const planned = length;
     const now = Date.now();
+    const sessionKey = globalThis.crypto?.randomUUID?.() ?? (String(now) + "-" + Math.random().toString(36).slice(2, 14));
+    serverSessionKeyRef.current = sessionKey;
+    serverSessionReadyRef.current = false;
+    if (cloudConnected && convexRef.current) {
+      serverOperationRef.current = true;
+      try { await convexRef.current.mutation(api.game.startBreak, { playerId: world.playerId, sessionKey, plannedMin: planned }); serverSessionReadyRef.current = true; }
+      catch { serverSessionKeyRef.current = null; setToast("Couldn’t start a cloud-verified break. Please try again."); serverOperationRef.current = false; return; }
+      finally { serverOperationRef.current = false; }
+    }
     sessionCompletedRef.current = false;
     sessionRef.current = { plannedMin: planned, deadline: now + planned * 60000, accumulatedMs: 0, resumedAt: now };
     setPlannedMin(planned);
@@ -396,9 +401,15 @@ export default function Home() {
     return s.accumulatedMs + runningMs;
   }, []);
 
-  const pauseSession = useCallback(() => {
+  const pauseSession = useCallback(async () => {
     const s = sessionRef.current;
-    if (s.deadline === null) return;
+    if (s.deadline === null || serverOperationRef.current) return;
+    if (serverSessionReadyRef.current && serverSessionKeyRef.current && convexRef.current) {
+      serverOperationRef.current = true;
+      try { await convexRef.current.mutation(api.game.pauseBreak, { playerId: world.playerId, sessionKey: serverSessionKeyRef.current }); }
+      catch { setToast("Couldn’t confirm this pause with the cloud. Please retry."); return; }
+      finally { serverOperationRef.current = false; }
+    }
     // Freeze the displayed second. Snapping accumulated time to whole seconds
     // keeps whole-minute reward accounting exact (floor(elapsed/60) is unchanged).
     const displayLeftSec = Math.max(0, Math.min(s.plannedMin * 60, remainingRef.current));
@@ -407,36 +418,55 @@ export default function Home() {
     setRemainingSec(displayLeftSec);
     setPhase("paused");
     persistSession({ kind: "paused", plannedMin: s.plannedMin, accumulatedMs: accumulated });
-  }, [persistSession]);
+  }, [persistSession, world.playerId]);
 
-  const resumeSession = useCallback(() => {
-    if (sessionCompletedRef.current) return;
+  const resumeSession = useCallback(async () => {
+    if (sessionCompletedRef.current || serverOperationRef.current) return;
     const s = sessionRef.current;
     const now = Date.now();
+    if (serverSessionReadyRef.current && serverSessionKeyRef.current && convexRef.current) {
+      serverOperationRef.current = true;
+      try { await convexRef.current.mutation(api.game.resumeBreak, { playerId: world.playerId, sessionKey: serverSessionKeyRef.current }); }
+      catch { setToast("Couldn’t resume the cloud-verified break. Please retry."); return; }
+      finally { serverOperationRef.current = false; }
+    }
     const leftMs = Math.max(0, s.plannedMin * 60000 - s.accumulatedMs);
     if (leftMs <= 0) { completeWithReward(s.plannedMin, s.plannedMin); return; }
     sessionRef.current = { ...s, deadline: now + leftMs, resumedAt: now };
     setPhase("running");
     persistSession({ kind: "running", plannedMin: s.plannedMin, deadline: now + leftMs, accumulatedMs: s.accumulatedMs });
-  }, [completeWithReward, persistSession]);
+  }, [completeWithReward, persistSession, world.playerId]);
 
-  const returnEarly = useCallback(() => {
+  const returnEarly = useCallback(async () => {
     if (sessionCompletedRef.current) return;
     const s = sessionRef.current;
+    if (serverSessionReadyRef.current && serverSessionKeyRef.current && convexRef.current) {
+      serverOperationRef.current = true;
+      try { const completed = await convexRef.current.mutation(api.game.completeBreak, { playerId: world.playerId, sessionKey: serverSessionKeyRef.current }); completeWithReward(completed.awardedDew, s.plannedMin); }
+      catch { setToast("The cloud couldn’t verify this break yet. Your reward has not been added."); }
+      finally { serverOperationRef.current = false; }
+      return;
+    }
     const reward = dewForElapsed(elapsedMs(), s.plannedMin);
     completeWithReward(reward, s.plannedMin);
-  }, [completeWithReward, elapsedMs]);
+  }, [completeWithReward, elapsedMs, world.playerId]);
 
-  const cancelSession = useCallback(() => {
+  const cancelSession = useCallback(async () => {
     sessionCompletedRef.current = true;
+    if (serverSessionReadyRef.current && serverSessionKeyRef.current && convexRef.current) {
+      try { await convexRef.current.mutation(api.game.cancelBreak, { playerId: world.playerId, sessionKey: serverSessionKeyRef.current }); }
+      catch { setToast("Couldn’t confirm cancellation with the cloud. Please retry."); return; }
+    }
+    serverSessionKeyRef.current = null;
+    serverSessionReadyRef.current = false;
     sessionRef.current = { plannedMin: length, deadline: null, accumulatedMs: 0, resumedAt: null };
     setPhase("idle");
     // Cancelling a break never discards dew that was already earned earlier.
     setRemainingSec(length * 60);
     persistSession(null);
-  }, [length, persistSession]);
+  }, [length, persistSession, world.playerId]);
 
-  const collectReward = useCallback(() => {
+  const collectReward = useCallback(async () => {
     if (claimedRef.current) return;
     claimedRef.current = true;
     const reward = pendingRef.current;
@@ -449,9 +479,16 @@ export default function Home() {
       setToast("Thank you for taking a moment. Your world will be here when you return.");
       return;
     }
+    let creditedWorld: WorldState | null = null;
+    if (serverSessionReadyRef.current && serverSessionKeyRef.current && convexRef.current) {
+      try {
+        const result = await convexRef.current.mutation(api.game.claimReward, { playerId: world.playerId, sessionKey: serverSessionKeyRef.current, claimKey: globalThis.crypto?.randomUUID?.() ?? ("claim-" + Date.now() + "-" + Math.random().toString(36).slice(2, 10)), clientDay: new Date().toISOString().slice(0, 10) });
+        creditedWorld = { ...world, dew: result.world.dew, sessions: result.world.sessions, days: result.world.days, lastDay: result.world.lastDay, discovered: result.world.discovered, playerId: world.playerId };
+      } catch { claimedRef.current = false; setToast("Your reward is still waiting. Cloud claim failed; please retry."); return; }
+    }
     const previousDew = world.dew;
-    const newPlaces = landmarksCrossed(previousDew, previousDew + reward);
-    const newKeepsakes = milestonesCrossed(previousDew, previousDew + reward);
+    const newPlaces = landmarksCrossed(previousDew, (creditedWorld ?? { ...world, dew: world.dew + reward }).dew);
+    const newKeepsakes = milestonesCrossed(previousDew, (creditedWorld ?? { ...world, dew: world.dew + reward }).dew);
     if (newPlaces[0]) setSelectedId(newPlaces[0].id);
     setGrowthPulse(true);
     // A small visual journey: dew drops rise from the return card to the counter.
@@ -471,13 +508,9 @@ export default function Home() {
     const dew = world.dew + reward;
     const discovered = [...world.discovered];
     landmarks.forEach((item) => { if (item.cost <= dew && !discovered.includes(item.id)) discovered.push(item.id); });
-    const updatedWorld = {
-      ...world,
-      dew,
-      sessions: world.sessions + 1,
-      days: world.lastDay === day ? world.days : world.days + 1,
-      lastDay: day,
-      discovered,
+    const updatedWorld = creditedWorld ?? {
+      ...world, dew, sessions: world.sessions + 1,
+      days: world.lastDay === day ? world.days : world.days + 1, lastDay: day, discovered,
     };
     // Commit the credited balance before removing its pending receipt. If the
     // durable write fails, leave the receipt intact so a later claim can retry.
@@ -492,6 +525,8 @@ export default function Home() {
       return;
     }
     setWorld(updatedWorld);
+    serverSessionKeyRef.current = null;
+    serverSessionReadyRef.current = false;
     // The balance is durable before the pending receipt is cleared.
     pendingRef.current = 0;
     setPendingReward(0);
