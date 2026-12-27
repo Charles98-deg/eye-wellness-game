@@ -358,7 +358,8 @@ export async function claimRewardHandler(
   }
 
   const dewAwarded = Math.max(0, Math.min(session.plannedMin, Math.floor(session.awardedDew)));
-  const day = resolveIsoDay(args.clientDay, nowMs);
+  // Calendar progress is based on the server clock; never trust a client-supplied day.
+  const day = resolveIsoDay(undefined, nowMs);
 
   await db.insertClaim({
     claimKey,
