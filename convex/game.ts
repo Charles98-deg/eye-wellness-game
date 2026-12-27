@@ -1,5 +1,6 @@
 import { mutation, query } from "./_generated/server";
-import type { GenericDatabaseReader, GenericDatabaseWriter, GenericDataModel } from "convex/server";
+import type { DataModelFromSchemaDefinition, GenericDatabaseReader, GenericDatabaseWriter } from "convex/server";
+import schema from "./schema";
 import { v } from "convex/values";
 import {
   cancelBreakHandler,
@@ -17,10 +18,11 @@ import {
   type RewardClaimDoc,
 } from "./gameLogic";
 
-type AnyDb = GenericDatabaseReader<GenericDataModel> | GenericDatabaseWriter<GenericDataModel>;
+type GameDataModel = DataModelFromSchemaDefinition<typeof schema>;
+type AnyDb = GenericDatabaseReader<GameDataModel> | GenericDatabaseWriter<GameDataModel>;
 
 function makeGameDb(db: AnyDb): GameDb {
-  const writer = db as GenericDatabaseWriter<GenericDataModel>;
+  const writer = db as GenericDatabaseWriter<GameDataModel>;
   return {
     async findPlayer(playerId) {
       return (await db
@@ -45,7 +47,7 @@ function makeGameDb(db: AnyDb): GameDb {
       return (await db
         .query("breakSessions")
         .withIndex("by_player_status", (q) => q.eq("playerId", playerId).eq("status", status))
-        .collect()) as BreakSessionDoc[];
+        .collect()) as unknown as BreakSessionDoc[];
     },
     async insertBreak(doc) {
       const id = await writer.insert("breakSessions", doc);
