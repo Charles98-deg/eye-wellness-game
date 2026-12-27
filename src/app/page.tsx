@@ -494,10 +494,26 @@ export default function Home() {
       return;
     }
     let creditedWorld: WorldState | null = null;
-    if (serverSessionReadyRef.current && serverSessionKeyRef.current && convexRef.current) {
+    if (cloudConnected && convexRef.current) {
       try {
-        const result = await convexRef.current.mutation(api.game.claimReward, { playerId: world.playerId, sessionKey: serverSessionKeyRef.current, claimKey: globalThis.crypto?.randomUUID?.() ?? ("claim-" + Date.now() + "-" + Math.random().toString(36).slice(2, 10)), clientDay: new Date().toISOString().slice(0, 10) });
-        creditedWorld = { ...world, dew: result.world.dew, sessions: result.world.sessions, days: result.world.days, lastDay: result.world.lastDay, discovered: result.world.discovered, playerId: world.playerId };
+        const pendingCloud = await convexRef.current.query(api.game.getPendingRewards, { playerId: world.playerId });
+        const sessionsToClaim = pendingCloud.length > 0
+          ? pendingCloud
+          : serverSessionReadyRef.current && serverSessionKeyRef.current
+            ? [{ sessionKey: serverSessionKeyRef.current }]
+            : [];
+        if (sessionsToClaim.length > 0) {
+          let latest: { world: { dew: number; sessions: number; days: number; lastDay: string; discovered: string[] } } | null = null;
+          for (const pending of sessionsToClaim) {
+            latest = await convexRef.current.mutation(api.game.claimReward, {
+              playerId: world.playerId,
+              sessionKey: pending.sessionKey,
+              claimKey: globalThis.crypto?.randomUUID?.() ?? ("claim-" + Date.now() + "-" + Math.random().toString(36).slice(2, 10)),
+              clientDay: new Date().toISOString().slice(0, 10),
+            });
+          }
+          if (latest) creditedWorld = { ...world, dew: latest.world.dew, sessions: latest.world.sessions, days: latest.world.days, lastDay: latest.world.lastDay, discovered: latest.world.discovered, playerId: world.playerId };
+        }
       } catch { claimedRef.current = false; setToast("Your reward is still waiting. Cloud claim failed; please retry."); return; }
     }
     const previousDew = world.dew;
